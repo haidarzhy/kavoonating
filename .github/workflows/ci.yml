@@ -2,7 +2,7 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [main, master]
     pull_request:
 
 permissions:
@@ -13,8 +13,21 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+    rust-fmt:
+        name: Rust Format
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt
+
+            - name: Check formatting
+              run: cargo fmt --check
+
     rust:
-        name: Rust
+        name: Rust Lint, Migrations & Tests
         runs-on: ubuntu-latest
         services:
             postgres:
@@ -34,26 +47,30 @@ jobs:
             CARGO_INCREMENTAL: 0
             # Override .cargo/config.toml's shared local build-dir for rust-cache...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
             DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
         steps:
             - uses: actions/checkout@v7
 
             - uses: dtolnay/rust-toolchain@stable
               with:
-                  components: rustfmt, clippy
-
-            - name: Check formatting
-              run: cargo fmt --check
+                  components: clippy
 
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
 
             - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
+              run: cargo clippy --locked --all-targets -- -D warnings
+
+            - name: Run migrations
+              run: cargo run --locked -- migrate --force
+
+            - name: Verify routes
+              run: cargo run --locked -- route:list
 
             - name: Test
-              run: cargo test
+              run: cargo test --locked
 
     frontend:
         name: Frontend
@@ -77,3 +94,25 @@ jobs:
 
             - name: Build assets
               run: npm run build
+
+    hygiene:
+        name: PR Hygiene
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Check for forbidden committed files
+              run: |
+                  forbidden=$(git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$|^(target|node_modules|public/build)/' | grep -vE '(^|/)\.env\.(example|testing)$' || true)
+                  if [ -n "$forbidden" ]; then
+                    echo "::error::Forbidden local or secret files are tracked in git:"
+                    echo "$forbidden"
+                    exit 1
+                  fi
+
+            - name: Check for unresolved merge conflict markers
+              run: |
+                  if git grep -nE '^(<<<<<<< |=======$|>>>>>>> )' -- ':!.github/workflows/ci.yml'; then
+                    echo "::error::Unresolved merge conflict markers found."
+                    exit 1
+                  fi
