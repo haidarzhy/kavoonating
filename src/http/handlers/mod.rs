@@ -1,1 +1,11 @@
+pub mod api;
+pub mod catalog;
+pub mod dashboard;
+pub mod excluded_items;
+pub mod items;
+pub mod mcp;
+pub mod mcp_setup;
+pub mod needs;
+pub mod squad_settings;
+pub mod stash;
 pub mod welcome;
