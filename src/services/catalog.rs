@@ -534,8 +534,8 @@ async fn sync_base_catalog_in_tx(tx: &mut Transaction<'_>, catalog: &CatalogFile
         .await?;
     }
 
-    let default_raider_one = "Raider 1";
-    let default_raider_two = "Raider 2";
+    let default_raider_one = "Arkadiy";
+    let default_raider_two = "Vitalii";
     let default_depth = 5_i32;
     db::query!(
         tx,
@@ -762,8 +762,8 @@ pub async fn ensure_squad_settings() -> laravel::Result<SquadSettings> {
     }
 
     create!(SquadSettings {
-        raider_one_name: "Raider 1",
-        raider_two_name: "Raider 2",
+        raider_one_name: "Arkadiy",
+        raider_two_name: "Vitalii",
         allow_speranza_recycling: true,
         allow_topside_salvaging: true,
         max_craft_depth: 5,

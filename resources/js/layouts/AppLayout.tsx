@@ -43,50 +43,66 @@ export function AppLayout({ title, children }: AppLayoutProps) {
         {
             href: '/',
             code: '01',
-            label: 'TOPSIDE PLAN',
-            shortLabel: 'PLAN',
+            label: 'RAID BOARD',
+            shortLabel: 'RAID',
             badge: navStats?.topside_targets ?? 0,
             match: (url) => url === '/',
         },
         {
             href: '/needs',
             code: '02',
-            label: 'NEEDS & BENCHES',
+            label: 'NEEDS',
             shortLabel: 'NEEDS',
             badge: navStats?.active_goals ?? 0,
             match: (url) => url.startsWith('/needs'),
         },
         {
-            href: '/stash',
+            href: '/recipe-tree',
             code: '03',
-            label: 'STASH',
-            shortLabel: 'STASH',
-            badge: navStats?.stash_items ?? 0,
-            match: (url) => url.startsWith('/stash'),
+            label: 'RECIPE TREE',
+            shortLabel: 'TREE',
+            badge: navStats?.active_goals ?? 0,
+            match: (url) => url.startsWith('/recipe-tree'),
+        },
+        {
+            href: '/workshop',
+            code: '04',
+            label: 'WORKSHOP',
+            shortLabel: 'BENCH',
+            badge: 8,
+            match: (url) => url.startsWith('/workshop'),
         },
         {
             href: '/maps',
-            code: '04',
-            label: 'MAPS & ZONES',
+            code: '05',
+            label: 'MAPS',
             shortLabel: 'MAPS',
             badge: navStats?.maps_count ?? 7,
             match: (url) => url.startsWith('/maps'),
         },
         {
-            href: '/catalog',
-            code: '05',
-            label: 'CATALOG',
-            shortLabel: 'INDEX',
-            badge: navStats?.catalog_items ?? 0,
-            match: (url) => url.startsWith('/catalog') || url.startsWith('/items/'),
+            href: '/stash',
+            code: '06',
+            label: 'STASH & SCREENSHOTS',
+            shortLabel: 'STASH',
+            badge: navStats?.stash_items ?? 0,
+            match: (url) => url.startsWith('/stash'),
         },
         {
             href: '/mcp-setup',
-            code: '06',
+            code: '07',
             label: 'MCP LINK',
             shortLabel: 'MCP',
             isMcp: true,
             match: (url) => url.startsWith('/mcp-setup'),
+        },
+        {
+            href: '/catalog',
+            code: '08',
+            label: 'CATALOG',
+            shortLabel: 'INDEX',
+            badge: navStats?.catalog_items ?? 0,
+            match: (url) => url.startsWith('/catalog') || url.startsWith('/items/'),
         },
     ];
 
@@ -98,7 +114,7 @@ export function AppLayout({ title, children }: AppLayoutProps) {
             <div className="arc-stripes-h h-1 w-full shrink-0" />
 
             <header className="sticky top-0 z-30 border-b border-[#2F2E28] bg-[#0C0C0B]">
-                <div className="mx-auto flex max-w-7xl flex-wrap items-stretch justify-between gap-2 px-4 sm:px-6">
+                <div className="mx-auto flex max-w-[1480px] flex-wrap items-stretch justify-between gap-2 px-4 sm:px-6">
                     {/* Brand Hardware Plate */}
                     <Link href="/" className="group flex items-center gap-3 py-2.5">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#3E3D35] bg-[#181815] transition group-hover:border-[#FFBC13]">
@@ -158,8 +174,8 @@ export function AppLayout({ title, children }: AppLayoutProps) {
                                             className={`h-2 w-2 shrink-0 ${active ? 'bg-[#0C0C0B]' : 'bg-[#26BF57]'}`}
                                         />
                                     )}
-                                    <span className="hidden md:inline">{item.label}</span>
-                                    <span className="md:hidden">{item.shortLabel}</span>
+                                    <span className="hidden xl:inline">{item.label}</span>
+                                    <span className="xl:hidden">{item.shortLabel}</span>
                                     {item.isMcp ? (
                                         <span
                                             className={`hidden px-1 py-0.5 text-[10px] xl:inline ${
@@ -205,7 +221,7 @@ export function AppLayout({ title, children }: AppLayoutProps) {
                 </div>
             )}
 
-            <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:py-6">{children}</main>
+            <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 py-5 sm:px-6 lg:py-6">{children}</main>
 
             <footer className="mt-10 border-t border-[#2F2E28] bg-[#0C0C0B]">
                 <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 font-mono text-[11px] uppercase tracking-wider text-[#6E6A60] sm:px-6">

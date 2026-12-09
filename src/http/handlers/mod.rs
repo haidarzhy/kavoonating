@@ -7,6 +7,8 @@ pub mod maps;
 pub mod mcp;
 pub mod mcp_setup;
 pub mod needs;
+pub mod recipe_tree;
 pub mod squad_settings;
 pub mod stash;
 pub mod welcome;
+pub mod workshop;

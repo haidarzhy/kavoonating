@@ -366,7 +366,7 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                     </div>
                                     <div className="p-2">
                                         <div className="truncate text-[9px] uppercase text-[#6E6A60]">
-                                            {squadSettings?.raider_one_name ?? 'RAIDER 1'}
+                                            {squadSettings?.raider_one_name ?? 'ARKADIY'}
                                         </div>
                                         <div className="mt-0.5 text-base font-bold text-[#F4EDE0] tabular-nums">
                                             {explorer.inventory.raider_1}
@@ -374,7 +374,7 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                     </div>
                                     <div className="p-2">
                                         <div className="truncate text-[9px] uppercase text-[#6E6A60]">
-                                            {squadSettings?.raider_two_name ?? 'RAIDER 2'}
+                                            {squadSettings?.raider_two_name ?? 'VITALII'}
                                         </div>
                                         <div className="mt-0.5 text-base font-bold text-[#F4EDE0] tabular-nums">
                                             {explorer.inventory.raider_2}
@@ -400,10 +400,10 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                 >
                                     <option value="shared">OWNER: SHARED SQUAD</option>
                                     <option value="raider_1">
-                                        OWNER: {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                        OWNER: {(squadSettings?.raider_one_name ?? 'Arkadiy').toUpperCase()}
                                     </option>
                                     <option value="raider_2">
-                                        OWNER: {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                        OWNER: {(squadSettings?.raider_two_name ?? 'Vitalii').toUpperCase()}
                                     </option>
                                 </select>
 

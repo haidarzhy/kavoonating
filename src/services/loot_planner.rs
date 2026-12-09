@@ -671,6 +671,14 @@ pub fn compute_loot_plan(graph: &CatalogGraph, tracker: &TrackerSnapshot, owner_
                 if excluded_ids.contains(&prefix.source_id) {
                     continue;
                 }
+                // Breaking down something the plan itself still needs just loops the BOM back onto its own inputs.
+                if prefix
+                    .node_ids
+                    .iter()
+                    .any(|nid| *nid != sink_id && needed_material_ids.contains(nid))
+                {
+                    continue;
+                }
 
                 for suffix in suffixes {
                     // Prevent cycles across the combined salvage -> craft boundary.

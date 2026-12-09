@@ -250,10 +250,10 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                             >
                                 <option value="shared">SHARED SQUAD</option>
                                 <option value="raider_1">
-                                    {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                    {(squadSettings?.raider_one_name ?? 'Arkadiy').toUpperCase()}
                                 </option>
                                 <option value="raider_2">
-                                    {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                    {(squadSettings?.raider_two_name ?? 'Vitalii').toUpperCase()}
                                 </option>
                             </select>
                         </div>
@@ -318,10 +318,10 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                                 <option value="all">ALL OWNERS</option>
                                 <option value="shared">SHARED</option>
                                 <option value="raider_1">
-                                    {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                    {(squadSettings?.raider_one_name ?? 'Arkadiy').toUpperCase()}
                                 </option>
                                 <option value="raider_2">
-                                    {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                    {(squadSettings?.raider_two_name ?? 'Vitalii').toUpperCase()}
                                 </option>
                             </select>
                         </div>

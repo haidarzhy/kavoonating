@@ -600,10 +600,10 @@ export const ACTION_META: Record<TopsideAction, ActionStyle> = {
 
 export function ownerDisplayName(owner: string, settings?: SquadSettings): string {
     if (owner === 'raider_1') {
-        return settings?.raider_one_name || 'Raider 1';
+        return settings?.raider_one_name || 'Arkadiy';
     }
     if (owner === 'raider_2') {
-        return settings?.raider_two_name || 'Raider 2';
+        return settings?.raider_two_name || 'Vitalii';
     }
     return 'Shared';
 }
@@ -769,4 +769,76 @@ export function mapDisplayName(slug: string): string {
             .map((part) => (part.length > 0 ? part[0].toUpperCase() + part.slice(1) : ''))
             .join(' ')
     );
+}
+
+export type BomMode = 'goal' | 'craft' | 'loot' | 'stash' | 'excluded' | 'cycle';
+
+export interface BomAlternative {
+    item: ItemSummary;
+    method: string;
+    output_qty: number;
+    excluded: boolean;
+}
+
+export interface BomNode {
+    item: ItemSummary | null;
+    label: string;
+    image_url: string;
+    depth: number;
+    required_qty: number;
+    from_stash: number;
+    to_collect: number;
+    mode: BomMode;
+    station: string | null;
+    require_blueprint: boolean;
+    alternatives: BomAlternative[];
+}
+
+export interface BomLeaf {
+    item: ItemSummary;
+    to_collect: number;
+    alternatives: BomAlternative[];
+}
+
+export interface RecipeTree {
+    goal_id: number | null;
+    label: string;
+    owner: OwnerKey;
+    category: GoalCategory;
+    image_url: string;
+    nodes: BomNode[];
+    leaves: BomLeaf[];
+    total_to_collect: number;
+    craft_steps: number;
+    cycles_cut: number;
+}
+
+export interface BenchRequirement {
+    item: ItemSummary;
+    qty: number;
+    have: number;
+}
+
+export interface BenchLevel {
+    upgrade_id: number;
+    level: number;
+    image_url: string;
+    requirements: BenchRequirement[];
+    goal_id: number | null;
+    built: boolean;
+}
+
+export interface Bench {
+    station: string;
+    station_slug: string;
+    image_url: string;
+    built_level: number;
+    levels: BenchLevel[];
+}
+
+export function alternativeText(alts: BomAlternative[], limit = 2): string {
+    return alts
+        .slice(0, limit)
+        .map((alt) => `${alt.method === 'salvaging' ? 'salvage' : 'recycle'} ${alt.item.name} → ${alt.output_qty}`)
+        .join(' · ');
 }

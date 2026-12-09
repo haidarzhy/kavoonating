@@ -8,6 +8,8 @@ import { ZoneIconPill } from '@/components/WikiFindingPanel';
 import { AppLayout } from '@/layouts/AppLayout';
 import {
     ARC_ARTWORK,
+    type BomLeaf,
+    alternativeText,
     type LootPlan,
     type SharedPageProps,
     type TopsideAction,
@@ -18,6 +20,7 @@ import {
 
 interface DashboardProps {
     plan: LootPlan;
+    shoppingList: BomLeaf[];
     ownerFilter: string | null;
     locations: string[];
     rarities: string[];
@@ -31,7 +34,7 @@ const ACTION_FILTERS: { value: 'all' | TopsideAction; label: string }[] = [
     { value: 'craft_ingredient', label: 'CRAFT COMP' },
 ];
 
-export default function Dashboard({ plan, ownerFilter, locations, rarities }: DashboardProps) {
+export default function Dashboard({ plan, shoppingList, ownerFilter, locations, rarities }: DashboardProps) {
     const { squadSettings, zoneIcons = {} } = usePage<SharedPageProps>().props;
     const [search, setSearch] = useState('');
     const [selectedLocation, setSelectedLocation] = useState<string>('all');
@@ -42,8 +45,8 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
     const ownerTabs = [
         { value: null, label: 'ALL SQUAD' },
         { value: 'shared', label: 'SHARED' },
-        { value: 'raider_1', label: (squadSettings?.raider_one_name || 'RAIDER 1').toUpperCase() },
-        { value: 'raider_2', label: (squadSettings?.raider_two_name || 'RAIDER 2').toUpperCase() },
+        { value: 'raider_1', label: (squadSettings?.raider_one_name || 'ARKADIY').toUpperCase() },
+        { value: 'raider_2', label: (squadSettings?.raider_two_name || 'VITALII').toUpperCase() },
     ];
 
     const availableLocations = useMemo(() => {
@@ -109,6 +112,7 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
     }
 
     const hasActiveGoals = plan.active_goals.length > 0;
+    const bestDrop = plan.map_recommendations?.[0];
 
     return (
         <AppLayout title="Topside Manifest">
@@ -133,30 +137,50 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                         OPS.01 // SPERANZA MANIFEST
                                     </span>
                                     <span className="text-[#FFBC13]">
-                                        {squadSettings?.raider_one_name ?? 'Raider 1'} +{' '}
-                                        {squadSettings?.raider_two_name ?? 'Raider 2'}
+                                        {squadSettings?.raider_one_name ?? 'Arkadiy'} +{' '}
+                                        {squadSettings?.raider_two_name ?? 'Vitalii'}
                                     </span>
                                 </div>
                                 <h1 className="mt-2.5 font-display text-4xl font-extrabold leading-none tracking-[0.04em] uppercase text-[#F4EDE0] sm:text-5xl">
-                                    TOPSIDE LOOT PLAN
+                                    {bestDrop ? `Drop into ${bestDrop.map_name}` : 'Topside loot plan'}
                                 </h1>
-                                <p className="mt-2 font-mono text-xs uppercase tracking-wider text-[#ECE2D0]/80">
-                                    MULTI-LEVEL CRAFTING // SPERANZA RECYCLE // TOPSIDE SALVAGE SOLVER
+                                <p className="mt-2 max-w-lg text-[15px] text-[#C9BFAE]">
+                                    {bestDrop
+                                        ? `${bestDrop.matched_target_count} loot targets for your goals spawn here. Split up: one raider sweeps ${bestDrop.top_pois[0]?.name ?? 'the first zone'}, the other ${bestDrop.top_pois[1]?.name ?? 'the next one'}, meet at extraction.`
+                                        : 'Track a need or a bench level and the planner walks every craft, recycle and salvage path down to topside loot.'}
                                 </p>
+                                {bestDrop && bestDrop.top_pois.length > 0 && (
+                                    <div className="mt-3 flex flex-wrap gap-1.5">
+                                        {bestDrop.top_pois.slice(0, 4).map((poi) => (
+                                            <span
+                                                key={poi.slug}
+                                                className="border border-[#F37021] bg-[#F37021]/15 px-2 py-1 font-mono text-[11px] text-[#FFCF9E]"
+                                            >
+                                                {poi.name} · {poi.loot_zones.join(' / ')}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
                                 <Link
-                                    href="/needs"
-                                    className="arc-chamfer-sm bg-[#FFBC13] px-4 py-2.5 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0]"
+                                    href={bestDrop ? `/maps?map=${encodeURIComponent(bestDrop.map_slug)}` : '/maps'}
+                                    className="arc-chamfer-sm bg-[#F37021] px-4 py-2.5 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#FFBC13]"
                                 >
-                                    + TRACK NEED / BENCH
+                                    OPEN MAP
                                 </Link>
                                 <Link
-                                    href="/mcp-setup"
-                                    className="border border-[#ECE2D0] bg-[#ECE2D0] px-4 py-2 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#FFBC13] hover:border-[#FFBC13]"
+                                    href="/recipe-tree"
+                                    className="border border-[#ECE2D0] px-4 py-2 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#F4EDE0] transition hover:bg-[#ECE2D0] hover:text-[#0C0C0B]"
                                 >
-                                    MCP LINK
+                                    RECIPE TREE
+                                </Link>
+                                <Link
+                                    href="/needs"
+                                    className="border border-[#3E3D35] px-4 py-2 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#969184] transition hover:border-[#FFBC13] hover:text-[#FFBC13]"
+                                >
+                                    + TRACK NEED
                                 </Link>
                             </div>
                         </div>
@@ -246,6 +270,8 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                         </Link>
                     </div>
                 </section>
+
+                {shoppingList.length > 0 && <ShoppingList leaves={shoppingList} />}
 
                 {/* SEC.01 // Instant Topside Raid Checker */}
                 <TopsideChecker />
@@ -886,5 +912,47 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                 )}
             </div>
         </AppLayout>
+    );
+}
+
+function ShoppingList({ leaves }: { leaves: BomLeaf[] }) {
+    return (
+        <section className="arc-frame overflow-hidden">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-3">
+                <h2 className="font-display text-2xl font-bold uppercase tracking-[0.04em] text-[#F4EDE0]">
+                    Topside shopping list
+                </h2>
+                <Link href="/recipe-tree" className="font-mono text-xs text-[#969184] hover:text-[#FFBC13]">
+                    raw loot after stash · all goals · see the tree →
+                </Link>
+            </div>
+            <ul className="grid md:grid-cols-2">
+                {leaves.slice(0, 12).map((leaf) => (
+                    <li key={leaf.item.slug} className="border-b border-[#1F1F1B] md:odd:border-r">
+                        <Link
+                            href={`/maps?item=${encodeURIComponent(leaf.item.slug)}`}
+                            className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#1F1F1B]"
+                        >
+                            <ItemIcon
+                                src={leaf.item.image_url}
+                                alt={leaf.item.name}
+                                rarity={leaf.item.rarity}
+                                size="sm"
+                            />
+                            <div className="min-w-0 flex-1">
+                                <div className="font-semibold text-[#F4EDE0]">{leaf.item.name}</div>
+                                <div className="truncate text-xs text-[#969184]">
+                                    {leaf.item.locations.length
+                                        ? `${leaf.item.locations.join(', ')} zones`
+                                        : 'ARC drops, quests or traders'}
+                                    {leaf.alternatives.length > 0 && ` · or ${alternativeText(leaf.alternatives, 1)}`}
+                                </div>
+                            </div>
+                            <div className="font-display text-2xl font-bold text-[#FFBC13]">×{leaf.to_collect}</div>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

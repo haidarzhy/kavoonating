@@ -15,7 +15,7 @@ This is a full-stack Laravel for Rust application (ARC Raiders duo loot, craftin
 - `src/http/handlers/` — Request handlers organized by resource (including the Streamable HTTP MCP handler).
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
-- `src/services/` — Core domain services (`catalog.rs` for catalog sync/lookup, `loot_planner.rs` for the multi-level craft/salvage/recycle graph solver, `mcp.rs` for MCP JSON-RPC tool dispatch).
+- `src/services/` — Core domain services (`catalog.rs` for catalog sync/lookup, `loot_planner.rs` for the multi-level craft/salvage/recycle graph solver, `recipe_tree.rs` for per-goal bill-of-materials trees and the combined shopping list, `mcp.rs` for MCP JSON-RPC tool dispatch).
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.

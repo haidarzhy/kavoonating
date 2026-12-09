@@ -345,8 +345,8 @@ export default function Maps({
     const ownerTabs = [
         { value: null, label: 'ALL SQUAD' },
         { value: 'shared', label: 'SHARED' },
-        { value: 'raider_1', label: (squadSettings?.raider_one_name || 'RAIDER 1').toUpperCase() },
-        { value: 'raider_2', label: (squadSettings?.raider_two_name || 'RAIDER 2').toUpperCase() },
+        { value: 'raider_1', label: (squadSettings?.raider_one_name || 'ARKADIY').toUpperCase() },
+        { value: 'raider_2', label: (squadSettings?.raider_two_name || 'VITALII').toUpperCase() },
     ];
 
     const tierOptions: { value: TierFilter; label: string }[] = [

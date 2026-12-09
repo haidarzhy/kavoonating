@@ -5,6 +5,7 @@ use laravel::prelude::*;
 
 use crate::services::catalog::{load_catalog_graph, load_tracker_snapshot};
 use crate::services::loot_planner::compute_loot_plan;
+use crate::services::recipe_tree::{build_recipe_trees, combined_shopping_list};
 
 #[laravel::query]
 pub struct DashboardQuery {
@@ -22,6 +23,11 @@ pub async fn index(Query(query): Query<DashboardQuery>) -> laravel::Result<Page>
         .filter(|value| matches!(*value, "shared" | "raider_1" | "raider_2"));
 
     let plan = compute_loot_plan(&graph, &tracker, owner_filter);
+    let trees: Vec<_> = build_recipe_trees(&graph, &tracker)
+        .into_iter()
+        .filter(|tree| owner_filter.is_none_or(|owner| tree.owner == owner))
+        .collect();
+    let shopping_list = combined_shopping_list(&trees);
     let locations = collect_locations(&graph);
     let rarities = collect_rarities(&graph);
 
@@ -29,6 +35,7 @@ pub async fn index(Query(query): Query<DashboardQuery>) -> laravel::Result<Page>
         "Dashboard",
         props! {
             plan,
+            shoppingList => shopping_list,
             ownerFilter => owner_filter.map(ToOwned::to_owned),
             locations,
             rarities,

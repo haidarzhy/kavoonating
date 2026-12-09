@@ -91,8 +91,8 @@ export default function McpSetup({ productionMcpUrl, currentMcpUrl, tools }: Mcp
     const [urlCopied, setUrlCopied] = useState(false);
 
     const settingsForm = useForm({
-        raider_one_name: squadSettings?.raider_one_name ?? 'Raider 1',
-        raider_two_name: squadSettings?.raider_two_name ?? 'Raider 2',
+        raider_one_name: squadSettings?.raider_one_name ?? 'Arkadiy',
+        raider_two_name: squadSettings?.raider_two_name ?? 'Vitalii',
         allow_speranza_recycling: squadSettings?.allow_speranza_recycling ?? true,
         allow_topside_salvaging: squadSettings?.allow_topside_salvaging ?? true,
         max_craft_depth: squadSettings?.max_craft_depth ?? 5,

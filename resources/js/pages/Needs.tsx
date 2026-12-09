@@ -179,10 +179,10 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                     SHARED SQUAD
                                 </option>
                                 <option value="raider_1" className="bg-[#121210] text-[#F4EDE0]">
-                                    {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                    {(squadSettings?.raider_one_name ?? 'Arkadiy').toUpperCase()}
                                 </option>
                                 <option value="raider_2" className="bg-[#121210] text-[#F4EDE0]">
-                                    {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                    {(squadSettings?.raider_two_name ?? 'Vitalii').toUpperCase()}
                                 </option>
                             </select>
                         </div>
@@ -449,10 +449,10 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                             >
                                 <option value="shared">SHARED SQUAD</option>
                                 <option value="raider_1">
-                                    {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                    {(squadSettings?.raider_one_name ?? 'Arkadiy').toUpperCase()}
                                 </option>
                                 <option value="raider_2">
-                                    {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                    {(squadSettings?.raider_two_name ?? 'Vitalii').toUpperCase()}
                                 </option>
                             </select>
                         </div>

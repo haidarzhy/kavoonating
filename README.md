@@ -1,6 +1,6 @@
 # Kavoonating — ARC Raiders Duo Loot, Crafting & Salvaging Helper
 
-A shared Speranza ops companion for two Raiders playing **ARC Raiders**, built with **Laravel for Rust**, **Inertia v3**, **React**, **TypeScript**, and **Tailwind CSS v4**.
+A shared Speranza ops companion for two Raiders (Arkadiy and Vitalii) playing **ARC Raiders**, built with **Laravel for Rust**, **Inertia v3**, **React**, **TypeScript**, and **Tailwind CSS v4**.
 
 **Live App (Laravel Cloud):** [https://kavoonating-production-he0h5o.laravel.cloud/](https://kavoonating-production-he0h5o.laravel.cloud/)  
 **MCP Endpoint (Authless Read-Write):** `https://kavoonating-production-he0h5o.laravel.cloud/mcp`
@@ -25,6 +25,8 @@ Kavoonating turns the live [arcraiders.wiki](https://arcraiders.wiki) item, craf
   - **Speranza recycling** vs. **Topside salvaging** outputs
   - **Combined salvage → craft chains** (e.g. a topside recyclable → raw material → crafted component → goal target)
   - **Ready in Stash actions** (surplus items already in your stash you can recycle or craft right now)
+- **Recipe Tree (Bill of Materials)** — Every goal expanded through all craft levels with quantities, the shared stash taken off once across goals, and a combined topside shopping list. Recycle/salvage alternatives never suggest breaking down something the same plan still needs, and recipe loops are cut.
+- **Workshop** — Bench cards with the next level's parts, one-click tracking into the duo plan, and "mark built" progress.
 - **Quick Topside Loot Check & Item Explorer** — Check any loot you spot mid-raid (`Keep Direct`, `Keep for Recycle`, `Salvage Topside`, `Craft Ingredient`, `Excluded`, or `Safe to Skip`) and inspect full recursive craft/salvage trees for every item.
 
 ---
