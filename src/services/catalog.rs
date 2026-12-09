@@ -1,24 +1,95 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::OnceLock;
 
 use laravel::db::{self, Transaction};
 use laravel::model::create;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{
-    CraftingRecipe, ExcludedItem, InventoryItem, Item, ItemQuantity, NeedGoal, SalvageOutput, SquadSettings,
-    WorkshopUpgrade,
+    CraftingRecipe, ExcludedItem, GameMap, InventoryItem, Item, ItemFindingData, ItemQuantity, MapPoi, NeedGoal,
+    SalvageOutput, SquadSettings, WorkshopUpgrade,
 };
 
 pub const EMBEDDED_CATALOG_JSON: &str = include_str!("../../database/data/arc_raiders_catalog.json");
+
+const OFFICIAL_LOOT_ZONES: &[&str] = &[
+    "ARC",
+    "Commercial",
+    "Electrical",
+    "Exodus",
+    "Industrial",
+    "Mechanical",
+    "Medical",
+    "Nature",
+    "Old World",
+    "Raider",
+    "Residential",
+    "Security",
+    "Technological",
+];
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct CatalogFile {
     pub generated_at: String,
     pub source: String,
+    #[serde(default)]
+    pub zone_icons: BTreeMap<String, String>,
+    #[serde(default)]
+    pub maps: Vec<CatalogMapData>,
     pub items: Vec<CatalogItemData>,
     pub crafting_recipes: Vec<CatalogRecipeData>,
     pub salvage_outputs: Vec<CatalogSalvageData>,
     pub workshop_upgrades: Vec<CatalogUpgradeData>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CatalogMapData {
+    pub slug: String,
+    pub name: String,
+    #[serde(default)]
+    pub wiki_page: String,
+    #[serde(default = "default_difficulty")]
+    pub difficulty: i32,
+    #[serde(default)]
+    pub unlock_rounds: i32,
+    #[serde(default = "default_raid_minutes")]
+    pub raid_minutes: i32,
+    #[serde(default)]
+    pub is_dynamic_loot: bool,
+    #[serde(default)]
+    pub banner_url: String,
+    #[serde(default)]
+    pub tactical_map_url: String,
+    #[serde(default)]
+    pub secondary_map_url: Option<String>,
+    #[serde(default = "default_primary_layer_label")]
+    pub primary_layer_label: String,
+    #[serde(default)]
+    pub secondary_layer_label: Option<String>,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub conditions: Vec<String>,
+    #[serde(default)]
+    pub pois: Vec<CatalogMapPoiData>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CatalogMapPoiData {
+    pub slug: String,
+    pub name: String,
+    #[serde(default = "default_poi_layer")]
+    pub layer: String,
+    #[serde(default = "default_loot_tier")]
+    pub loot_tier: String,
+    #[serde(default)]
+    pub loot_zones: Vec<String>,
+    pub x_pct: f64,
+    pub y_pct: f64,
+    #[serde(default)]
+    pub key_or_puzzle: Option<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -37,6 +108,8 @@ pub struct CatalogItemData {
     pub item_type: String,
     #[serde(default)]
     pub locations: Vec<String>,
+    #[serde(default)]
+    pub finding_data: ItemFindingData,
     #[serde(default)]
     pub description: String,
     pub weight: Option<f64>,
@@ -86,6 +159,8 @@ pub struct CatalogSyncStats {
     pub crafting_recipes: usize,
     pub salvage_outputs: usize,
     pub workshop_upgrades: usize,
+    pub maps: usize,
+    pub map_pois: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -102,6 +177,11 @@ pub struct CatalogGraph {
     pub upgrades: Vec<WorkshopUpgrade>,
     pub upgrades_by_id: HashMap<i64, WorkshopUpgrade>,
     pub upgrades_using_slug: HashMap<String, Vec<i64>>,
+    pub maps: Vec<GameMap>,
+    pub maps_by_id: HashMap<i64, GameMap>,
+    pub maps_by_slug: HashMap<String, i64>,
+    pub map_pois: Vec<MapPoi>,
+    pub pois_by_map_id: HashMap<i64, Vec<usize>>,
 }
 
 #[derive(Clone, Debug)]
@@ -130,6 +210,26 @@ struct ResolvedSalvageRow {
     method: String,
 }
 
+#[derive(Serialize)]
+struct ItemFindingRow<'a> {
+    slug: &'a str,
+    finding_data: &'a ItemFindingData,
+}
+
+#[derive(Serialize)]
+struct ResolvedMapPoiRow<'a> {
+    game_map_id: i64,
+    slug: &'a str,
+    name: &'a str,
+    layer: &'a str,
+    loot_tier: &'a str,
+    loot_zones: &'a [String],
+    x_pct: f64,
+    y_pct: f64,
+    key_or_puzzle: Option<&'a str>,
+    notes: Option<&'a str>,
+}
+
 fn default_rarity() -> String {
     "Common".to_owned()
 }
@@ -142,12 +242,63 @@ fn default_qty() -> i32 {
     1
 }
 
+fn default_difficulty() -> i32 {
+    1
+}
+
+fn default_raid_minutes() -> i32 {
+    30
+}
+
+fn default_primary_layer_label() -> String {
+    "Surface".to_owned()
+}
+
+fn default_poi_layer() -> String {
+    "primary".to_owned()
+}
+
+fn default_loot_tier() -> String {
+    "standard".to_owned()
+}
+
+pub fn zone_icons() -> BTreeMap<String, String> {
+    static ZONE_ICONS: OnceLock<BTreeMap<String, String>> = OnceLock::new();
+    ZONE_ICONS
+        .get_or_init(|| {
+            #[derive(Deserialize)]
+            struct ZoneIconsOnly {
+                #[serde(default)]
+                zone_icons: BTreeMap<String, String>,
+            }
+            serde_json::from_str::<ZoneIconsOnly>(EMBEDDED_CATALOG_JSON)
+                .map(|parsed| parsed.zone_icons)
+                .unwrap_or_default()
+        })
+        .clone()
+}
+
+pub fn all_loot_zones() -> Vec<String> {
+    let icons = zone_icons();
+    if !icons.is_empty() {
+        icons.into_keys().collect()
+    } else {
+        OFFICIAL_LOOT_ZONES.iter().map(|z| (*z).to_owned()).collect()
+    }
+}
+
 pub async fn sync_embedded_catalog() -> laravel::Result<CatalogSyncStats> {
     db::transaction(async |tx| sync_embedded_catalog_in_tx(tx).await).await
 }
 
 pub async fn sync_embedded_catalog_in_tx(tx: &mut Transaction<'_>) -> laravel::Result<CatalogSyncStats> {
     sync_catalog_json_in_tx(tx, EMBEDDED_CATALOG_JSON).await
+}
+
+pub async fn sync_maps_and_finding_data_in_tx(tx: &mut Transaction<'_>) -> laravel::Result<(usize, usize)> {
+    let catalog: CatalogFile = serde_json::from_str(EMBEDDED_CATALOG_JSON)
+        .map_err(|err| laravel::Error::msg(format!("Invalid ARC Raiders catalog JSON: {err}")))?;
+    sync_maps_and_finding_data_from_catalog_in_tx(tx, &catalog).await
 }
 
 pub async fn sync_catalog_json_in_tx(
@@ -157,6 +308,18 @@ pub async fn sync_catalog_json_in_tx(
     let catalog: CatalogFile = serde_json::from_str(catalog_json)
         .map_err(|err| laravel::Error::msg(format!("Invalid ARC Raiders catalog JSON: {err}")))?;
 
+    let mut stats = sync_base_catalog_in_tx(tx, &catalog).await?;
+
+    if tx.schema().has_table("game_maps").await? && tx.schema().has_column("items", "finding_data").await? {
+        let (maps, map_pois) = sync_maps_and_finding_data_from_catalog_in_tx(tx, &catalog).await?;
+        stats.maps = maps;
+        stats.map_pois = map_pois;
+    }
+
+    Ok(stats)
+}
+
+async fn sync_base_catalog_in_tx(tx: &mut Transaction<'_>, catalog: &CatalogFile) -> laravel::Result<CatalogSyncStats> {
     let now = laravel::now().timestamp();
     let items_json = serde_json::to_value(&catalog.items)
         .map_err(|err| laravel::Error::msg(format!("Failed to encode items JSON: {err}")))?;
@@ -391,7 +554,206 @@ pub async fn sync_catalog_json_in_tx(
         crafting_recipes: resolved_recipes.len(),
         salvage_outputs: resolved_salvage.len(),
         workshop_upgrades: catalog.workshop_upgrades.len(),
+        maps: 0,
+        map_pois: 0,
     })
+}
+
+async fn sync_maps_and_finding_data_from_catalog_in_tx(
+    tx: &mut Transaction<'_>,
+    catalog: &CatalogFile,
+) -> laravel::Result<(usize, usize)> {
+    let now = laravel::now().timestamp();
+
+    if !catalog.items.is_empty() {
+        let finding_rows: Vec<ItemFindingRow<'_>> = catalog
+            .items
+            .iter()
+            .map(|item| ItemFindingRow {
+                slug: &item.slug,
+                finding_data: &item.finding_data,
+            })
+            .collect();
+        let finding_json = serde_json::to_value(&finding_rows)
+            .map_err(|err| laravel::Error::msg(format!("Failed to encode finding_data JSON: {err}")))?;
+
+        db::query!(
+            tx,
+            "UPDATE items
+             SET finding_data = COALESCE(t.finding_data, '{{}}'::jsonb),
+                 updated_at = {now}
+             FROM jsonb_to_recordset({finding_json}) AS t(
+                 slug text,
+                 finding_data jsonb
+             )
+             WHERE items.slug = t.slug"
+        )
+        .update()
+        .await?;
+    }
+
+    if catalog.maps.is_empty() {
+        return Ok((0, 0));
+    }
+
+    let maps_json = serde_json::to_value(&catalog.maps)
+        .map_err(|err| laravel::Error::msg(format!("Failed to encode game_maps JSON: {err}")))?;
+
+    db::query!(
+        tx,
+        "INSERT INTO game_maps (
+            slug, name, wiki_page, difficulty, unlock_rounds, raid_minutes,
+            is_dynamic_loot, banner_url, tactical_map_url, secondary_map_url,
+            primary_layer_label, secondary_layer_label, description, conditions,
+            created_at, updated_at
+        )
+        SELECT
+            t.slug,
+            t.name,
+            COALESCE(t.wiki_page, ''),
+            COALESCE(t.difficulty, 1),
+            COALESCE(t.unlock_rounds, 0),
+            COALESCE(t.raid_minutes, 30),
+            COALESCE(t.is_dynamic_loot, false),
+            COALESCE(t.banner_url, ''),
+            COALESCE(t.tactical_map_url, ''),
+            t.secondary_map_url,
+            COALESCE(t.primary_layer_label, 'Surface'),
+            t.secondary_layer_label,
+            COALESCE(t.description, ''),
+            COALESCE(t.conditions, '[]'::jsonb),
+            {now},
+            {now}
+        FROM jsonb_to_recordset({maps_json}) AS t(
+            slug text,
+            name text,
+            wiki_page text,
+            difficulty integer,
+            unlock_rounds integer,
+            raid_minutes integer,
+            is_dynamic_loot boolean,
+            banner_url text,
+            tactical_map_url text,
+            secondary_map_url text,
+            primary_layer_label text,
+            secondary_layer_label text,
+            description text,
+            conditions jsonb
+        )
+        ON CONFLICT (slug) DO UPDATE SET
+            name = EXCLUDED.name,
+            wiki_page = EXCLUDED.wiki_page,
+            difficulty = EXCLUDED.difficulty,
+            unlock_rounds = EXCLUDED.unlock_rounds,
+            raid_minutes = EXCLUDED.raid_minutes,
+            is_dynamic_loot = EXCLUDED.is_dynamic_loot,
+            banner_url = EXCLUDED.banner_url,
+            tactical_map_url = EXCLUDED.tactical_map_url,
+            secondary_map_url = EXCLUDED.secondary_map_url,
+            primary_layer_label = EXCLUDED.primary_layer_label,
+            secondary_layer_label = EXCLUDED.secondary_layer_label,
+            description = EXCLUDED.description,
+            conditions = EXCLUDED.conditions,
+            updated_at = EXCLUDED.updated_at"
+    )
+    .insert()
+    .await?;
+
+    let map_rows = db::query!(tx, "SELECT id, slug FROM game_maps").select().await?;
+    let mut map_slug_to_id = HashMap::with_capacity(map_rows.len());
+    for row in map_rows {
+        let id: i64 = row.try_get("id")?;
+        let slug: String = row.try_get("slug")?;
+        map_slug_to_id.insert(slug, id);
+    }
+
+    let mut resolved_pois: Vec<ResolvedMapPoiRow<'_>> = Vec::new();
+    let mut valid_poi_keys: HashSet<(i64, String)> = HashSet::new();
+
+    for map in &catalog.maps {
+        let Some(&game_map_id) = map_slug_to_id.get(&map.slug) else {
+            continue;
+        };
+        for poi in &map.pois {
+            valid_poi_keys.insert((game_map_id, poi.slug.clone()));
+            resolved_pois.push(ResolvedMapPoiRow {
+                game_map_id,
+                slug: &poi.slug,
+                name: &poi.name,
+                layer: &poi.layer,
+                loot_tier: &poi.loot_tier,
+                loot_zones: &poi.loot_zones,
+                x_pct: poi.x_pct,
+                y_pct: poi.y_pct,
+                key_or_puzzle: poi.key_or_puzzle.as_deref(),
+                notes: poi.notes.as_deref(),
+            });
+        }
+    }
+
+    let existing_poi_rows = db::query!(tx, "SELECT id, game_map_id, slug FROM map_pois")
+        .select()
+        .await?;
+    for row in existing_poi_rows {
+        let id: i64 = row.try_get("id")?;
+        let game_map_id: i64 = row.try_get("game_map_id")?;
+        let slug: String = row.try_get("slug")?;
+        if !valid_poi_keys.contains(&(game_map_id, slug)) {
+            db::query!(tx, "DELETE FROM map_pois WHERE id = {id}").delete().await?;
+        }
+    }
+
+    if !resolved_pois.is_empty() {
+        let pois_json = serde_json::to_value(&resolved_pois)
+            .map_err(|err| laravel::Error::msg(format!("Failed to encode map_pois JSON: {err}")))?;
+
+        db::query!(
+            tx,
+            "INSERT INTO map_pois (
+                game_map_id, slug, name, layer, loot_tier, loot_zones,
+                x_pct, y_pct, key_or_puzzle, notes, created_at, updated_at
+            )
+            SELECT
+                t.game_map_id,
+                t.slug,
+                t.name,
+                COALESCE(t.layer, 'primary'),
+                COALESCE(t.loot_tier, 'standard'),
+                COALESCE(t.loot_zones, '[]'::jsonb),
+                t.x_pct,
+                t.y_pct,
+                t.key_or_puzzle,
+                t.notes,
+                {now},
+                {now}
+            FROM jsonb_to_recordset({pois_json}) AS t(
+                game_map_id bigint,
+                slug text,
+                name text,
+                layer text,
+                loot_tier text,
+                loot_zones jsonb,
+                x_pct double precision,
+                y_pct double precision,
+                key_or_puzzle text,
+                notes text
+            )
+            ON CONFLICT (game_map_id, slug) DO UPDATE SET
+                name = EXCLUDED.name,
+                layer = EXCLUDED.layer,
+                loot_tier = EXCLUDED.loot_tier,
+                loot_zones = EXCLUDED.loot_zones,
+                x_pct = EXCLUDED.x_pct,
+                y_pct = EXCLUDED.y_pct,
+                key_or_puzzle = EXCLUDED.key_or_puzzle,
+                notes = EXCLUDED.notes,
+                updated_at = EXCLUDED.updated_at"
+        )
+        .insert()
+        .await?;
+    }
+
+    Ok((catalog.maps.len(), resolved_pois.len()))
 }
 
 pub async fn ensure_squad_settings() -> laravel::Result<SquadSettings> {
@@ -422,8 +784,26 @@ pub async fn load_catalog_graph() -> laravel::Result<CatalogGraph> {
         .order_by(WorkshopUpgrade::level.asc())
         .get()
         .await?;
+    let maps = GameMap::query()
+        .order_by(GameMap::unlock_rounds.asc())
+        .order_by(GameMap::difficulty.asc())
+        .order_by(GameMap::name.asc())
+        .get()
+        .await?;
+    let map_pois = MapPoi::query()
+        .order_by(MapPoi::game_map_id.asc())
+        .order_by(MapPoi::id.asc())
+        .get()
+        .await?;
 
-    Ok(CatalogGraph::from_parts(items, recipes, salvage_outputs, upgrades))
+    Ok(CatalogGraph::from_parts_with_maps(
+        items,
+        recipes,
+        salvage_outputs,
+        upgrades,
+        maps,
+        map_pois,
+    ))
 }
 
 pub async fn load_tracker_snapshot() -> laravel::Result<TrackerSnapshot> {
@@ -462,6 +842,17 @@ impl CatalogGraph {
         salvage_outputs: Vec<SalvageOutput>,
         upgrades: Vec<WorkshopUpgrade>,
     ) -> Self {
+        Self::from_parts_with_maps(items, recipes, salvage_outputs, upgrades, Vec::new(), Vec::new())
+    }
+
+    pub fn from_parts_with_maps(
+        items: Vec<Item>,
+        recipes: Vec<CraftingRecipe>,
+        salvage_outputs: Vec<SalvageOutput>,
+        upgrades: Vec<WorkshopUpgrade>,
+        maps: Vec<GameMap>,
+        map_pois: Vec<MapPoi>,
+    ) -> Self {
         let mut items_by_id = HashMap::with_capacity(items.len());
         let mut items_by_slug = HashMap::with_capacity(items.len());
         for item in &items {
@@ -497,6 +888,18 @@ impl CatalogGraph {
             }
         }
 
+        let mut maps_by_id = HashMap::with_capacity(maps.len());
+        let mut maps_by_slug = HashMap::with_capacity(maps.len());
+        for map in &maps {
+            maps_by_id.insert(map.id, map.clone());
+            maps_by_slug.insert(map.slug.clone(), map.id);
+        }
+
+        let mut pois_by_map_id: HashMap<i64, Vec<usize>> = HashMap::new();
+        for (idx, poi) in map_pois.iter().enumerate() {
+            pois_by_map_id.entry(poi.game_map_id).or_default().push(idx);
+        }
+
         Self {
             items,
             items_by_id,
@@ -510,6 +913,11 @@ impl CatalogGraph {
             upgrades,
             upgrades_by_id,
             upgrades_using_slug,
+            maps,
+            maps_by_id,
+            maps_by_slug,
+            map_pois,
+            pois_by_map_id,
         }
     }
 
@@ -519,6 +927,34 @@ impl CatalogGraph {
 
     pub fn item_by_slug(&self, slug: &str) -> Option<&Item> {
         self.items_by_slug.get(slug).and_then(|id| self.items_by_id.get(id))
+    }
+
+    pub fn map_by_slug(&self, slug: &str) -> Option<&GameMap> {
+        self.maps_by_slug.get(slug).and_then(|id| self.maps_by_id.get(id))
+    }
+
+    pub fn find_map_by_query(&self, query: &str) -> Option<&GameMap> {
+        let trimmed = query.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        let slug = slugify(trimmed);
+        if let Some(map) = self.map_by_slug(&slug) {
+            return Some(map);
+        }
+        let norm = normalize_text(trimmed);
+        self.maps.iter().find(|m| normalize_text(&m.name) == norm).or_else(|| {
+            self.maps
+                .iter()
+                .find(|m| m.slug.contains(&slug) || normalize_text(&m.name).contains(&norm))
+        })
+    }
+
+    pub fn pois_for_map(&self, map_id: i64) -> Vec<&MapPoi> {
+        self.pois_by_map_id
+            .get(&map_id)
+            .map(|indices| indices.iter().map(|&idx| &self.map_pois[idx]).collect())
+            .unwrap_or_default()
     }
 
     pub fn find_item_by_query(&self, query: &str) -> Option<&Item> {

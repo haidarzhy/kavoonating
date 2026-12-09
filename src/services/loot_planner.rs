@@ -2,8 +2,8 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Item, METHOD_RECYCLING, METHOD_SALVAGING};
-use crate::services::catalog::{CatalogGraph, TrackerSnapshot};
+use crate::models::{Item, ItemFindingData, METHOD_RECYCLING, METHOD_SALVAGING, MapCallout, MapPoi};
+use crate::services::catalog::{CatalogGraph, TrackerSnapshot, slugify};
 
 const MAX_SALVAGE_DEPTH: usize = 3;
 const MAX_CRAFT_SUFFIXES_PER_PAIR: usize = 3;
@@ -195,6 +195,126 @@ pub struct LootPlanStats {
     pub excluded_count: usize,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RecommendedPoi {
+    pub slug: String,
+    pub name: String,
+    pub layer: String,
+    pub loot_tier: String,
+    pub loot_zones: Vec<String>,
+    pub matched_zones: Vec<String>,
+    pub x_pct: f64,
+    pub y_pct: f64,
+    pub key_or_puzzle: Option<String>,
+    pub notes: Option<String>,
+    pub is_explicit_callout: bool,
+    pub callout_note: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ItemMapRecommendation {
+    pub map_slug: String,
+    pub map_name: String,
+    pub difficulty: i32,
+    pub is_dynamic_loot: bool,
+    pub banner_url: String,
+    pub tactical_map_url: String,
+    pub secondary_map_url: Option<String>,
+    pub primary_layer_label: String,
+    pub secondary_layer_label: Option<String>,
+    pub score: i32,
+    pub matched_zones: Vec<String>,
+    pub callouts: Vec<MapCallout>,
+    pub recommended_pois: Vec<RecommendedPoi>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PoiMatchedItem {
+    pub item: ItemSummary,
+    pub best_action: TopsideAction,
+    pub direct_remaining_qty: i32,
+    pub matched_zones: Vec<String>,
+    pub callout_note: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RaidPoiHit {
+    pub slug: String,
+    pub name: String,
+    pub layer: String,
+    pub loot_tier: String,
+    pub loot_zones: Vec<String>,
+    pub x_pct: f64,
+    pub y_pct: f64,
+    pub key_or_puzzle: Option<String>,
+    pub notes: Option<String>,
+    pub matched_items: Vec<PoiMatchedItem>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RaidMapRecommendation {
+    pub map_slug: String,
+    pub map_name: String,
+    pub difficulty: i32,
+    pub raid_minutes: i32,
+    pub is_dynamic_loot: bool,
+    pub banner_url: String,
+    pub tactical_map_url: String,
+    pub score: i32,
+    pub matched_target_count: usize,
+    pub direct_need_count: usize,
+    pub explicit_callout_count: usize,
+    pub top_zones: Vec<String>,
+    pub top_pois: Vec<RaidPoiHit>,
+    pub top_items: Vec<ItemSummary>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct InteractivePoiView {
+    pub slug: String,
+    pub name: String,
+    pub layer: String,
+    pub loot_tier: String,
+    pub loot_zones: Vec<String>,
+    pub x_pct: f64,
+    pub y_pct: f64,
+    pub key_or_puzzle: Option<String>,
+    pub notes: Option<String>,
+    pub matched_items: Vec<PoiMatchedItem>,
+    pub highlight_match: bool,
+    pub highlight_callout: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct InteractiveMapData {
+    pub slug: String,
+    pub name: String,
+    pub wiki_page: String,
+    pub difficulty: i32,
+    pub unlock_rounds: i32,
+    pub raid_minutes: i32,
+    pub is_dynamic_loot: bool,
+    pub banner_url: String,
+    pub tactical_map_url: String,
+    pub secondary_map_url: Option<String>,
+    pub primary_layer_label: String,
+    pub secondary_layer_label: Option<String>,
+    pub description: String,
+    pub conditions: Vec<String>,
+    pub score: i32,
+    pub matched_target_count: usize,
+    pub direct_need_count: usize,
+    pub top_zones: Vec<String>,
+    pub pois: Vec<InteractivePoiView>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MapHighlightItem {
+    pub item: ItemSummary,
+    pub finding_data: ItemFindingData,
+    pub matched_zones: Vec<String>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LootPlan {
     pub owner_filter: Option<String>,
@@ -203,6 +323,7 @@ pub struct LootPlan {
     pub topside_targets: Vec<TopsideTarget>,
     pub stash_actions: Vec<StashAction>,
     pub excluded_slugs: Vec<String>,
+    pub map_recommendations: Vec<RaidMapRecommendation>,
     pub stats: LootPlanStats,
 }
 
@@ -300,6 +421,8 @@ pub struct ItemExplorerData {
     pub salvage_outputs: Vec<SalvageOutputSummary>,
     pub used_in_recipes: Vec<UsedInRecipeSummary>,
     pub used_in_upgrades: Vec<UsedInUpgradeSummary>,
+    pub finding_data: ItemFindingData,
+    pub map_recommendations: Vec<ItemMapRecommendation>,
 }
 
 #[derive(Clone)]
@@ -661,6 +784,8 @@ pub fn compute_loot_plan(graph: &CatalogGraph, tracker: &TrackerSnapshot, owner_
         allow_recycling,
     );
 
+    let map_recommendations = compute_raid_map_recommendations(graph, &topside_targets);
+
     let stats = LootPlanStats {
         active_goal_count: active_goals.len(),
         direct_need_count: direct_needs
@@ -679,6 +804,7 @@ pub fn compute_loot_plan(graph: &CatalogGraph, tracker: &TrackerSnapshot, owner_
         topside_targets,
         stash_actions,
         excluded_slugs,
+        map_recommendations,
         stats,
     }
 }
@@ -931,6 +1057,9 @@ pub fn build_item_explorer(
     }
     used_in_upgrades.sort_by(|a, b| a.station.cmp(&b.station).then_with(|| a.level.cmp(&b.level)));
 
+    let finding_data = item.finding_data.0.clone();
+    let map_recommendations = compute_item_map_recommendations(graph, item);
+
     Some(ItemExplorerData {
         item: ItemSummary::from(item),
         description: item.description.clone(),
@@ -949,6 +1078,8 @@ pub fn build_item_explorer(
         salvage_outputs,
         used_in_recipes,
         used_in_upgrades,
+        finding_data,
+        map_recommendations,
     })
 }
 
@@ -2081,4 +2212,528 @@ fn push_unique(vec: &mut Vec<String>, value: &str) {
     if !vec.iter().any(|existing| existing == value) {
         vec.push(value.to_owned());
     }
+}
+
+pub fn build_map_highlight_item(item: &Item) -> MapHighlightItem {
+    MapHighlightItem {
+        item: ItemSummary::from(item),
+        finding_data: item.finding_data.0.clone(),
+        matched_zones: item.locations.0.clone(),
+    }
+}
+
+pub fn compute_item_map_recommendations(graph: &CatalogGraph, item: &Item) -> Vec<ItemMapRecommendation> {
+    if graph.maps.is_empty() {
+        return Vec::new();
+    }
+
+    let mut recommendations = Vec::new();
+
+    for map in &graph.maps {
+        let map_callouts: Vec<MapCallout> = item
+            .finding_data
+            .0
+            .map_callouts
+            .iter()
+            .filter(|c| c.map_slug == map.slug)
+            .cloned()
+            .collect();
+
+        let pois = graph.pois_for_map(map.id);
+        let mut matched_zones = Vec::new();
+        let mut scored_pois: Vec<(i32, RecommendedPoi)> = Vec::new();
+        let mut matched_callout_indices = HashSet::new();
+
+        for poi in pois {
+            let poi_matched_zones = intersect_zones(&poi.loot_zones.0, &item.locations.0);
+
+            let mut explicit_note: Option<String> = None;
+            for (idx, callout) in map_callouts.iter().enumerate() {
+                if let Some(ref poi_name) = callout.poi_name
+                    && callout_matches_poi(poi_name, poi)
+                {
+                    matched_callout_indices.insert(idx);
+                    if explicit_note.is_none() {
+                        explicit_note = Some(callout_display_note(callout));
+                    }
+                }
+            }
+
+            let is_explicit_callout = explicit_note.is_some();
+            if poi_matched_zones.is_empty() && !is_explicit_callout {
+                continue;
+            }
+
+            for zone in &poi_matched_zones {
+                push_unique(&mut matched_zones, zone);
+            }
+
+            let tier_pts = loot_tier_weight(&poi.loot_tier);
+            let poi_score = (tier_pts * poi_matched_zones.len() as i32) + if is_explicit_callout { 30 } else { 0 };
+
+            scored_pois.push((
+                poi_score,
+                RecommendedPoi {
+                    slug: poi.slug.clone(),
+                    name: poi.name.clone(),
+                    layer: poi.layer.clone(),
+                    loot_tier: poi.loot_tier.clone(),
+                    loot_zones: poi.loot_zones.0.clone(),
+                    matched_zones: poi_matched_zones,
+                    x_pct: poi.x_pct,
+                    y_pct: poi.y_pct,
+                    key_or_puzzle: poi.key_or_puzzle.clone(),
+                    notes: poi.notes.clone(),
+                    is_explicit_callout,
+                    callout_note: explicit_note,
+                },
+            ));
+        }
+
+        let unattached_callouts = map_callouts.len().saturating_sub(matched_callout_indices.len());
+        let map_score: i32 = scored_pois.iter().map(|(s, _)| *s).sum::<i32>() + (unattached_callouts as i32 * 20);
+
+        if map_score <= 0 {
+            continue;
+        }
+
+        scored_pois.sort_by(|(sa, a), (sb, b)| {
+            b.is_explicit_callout
+                .cmp(&a.is_explicit_callout)
+                .then_with(|| sb.cmp(sa))
+                .then_with(|| loot_tier_rank(&b.loot_tier).cmp(&loot_tier_rank(&a.loot_tier)))
+                .then_with(|| a.name.cmp(&b.name))
+        });
+
+        matched_zones.sort();
+
+        recommendations.push(ItemMapRecommendation {
+            map_slug: map.slug.clone(),
+            map_name: map.name.clone(),
+            difficulty: map.difficulty,
+            is_dynamic_loot: map.is_dynamic_loot,
+            banner_url: map.banner_url.clone(),
+            tactical_map_url: map.tactical_map_url.clone(),
+            secondary_map_url: map.secondary_map_url.clone(),
+            primary_layer_label: map.primary_layer_label.clone(),
+            secondary_layer_label: map.secondary_layer_label.clone(),
+            score: map_score,
+            matched_zones,
+            callouts: map_callouts,
+            recommended_pois: scored_pois.into_iter().map(|(_, poi)| poi).collect(),
+        });
+    }
+
+    recommendations.sort_by(|a, b| {
+        b.score
+            .cmp(&a.score)
+            .then_with(|| (!b.callouts.is_empty()).cmp(&(!a.callouts.is_empty())))
+            .then_with(|| b.recommended_pois.len().cmp(&a.recommended_pois.len()))
+            .then_with(|| a.difficulty.cmp(&b.difficulty))
+            .then_with(|| a.map_name.cmp(&b.map_name))
+    });
+
+    recommendations
+}
+
+struct TargetMapRollup {
+    best_tier_pts: i32,
+    matching_poi_count: usize,
+    has_explicit_callout: bool,
+}
+
+pub fn compute_raid_map_recommendations(
+    graph: &CatalogGraph,
+    topside_targets: &[TopsideTarget],
+) -> Vec<RaidMapRecommendation> {
+    if graph.maps.is_empty() || topside_targets.is_empty() {
+        return Vec::new();
+    }
+
+    let mut recommendations = Vec::new();
+
+    for map in &graph.maps {
+        let pois = graph.pois_for_map(map.id);
+        let mut target_rollups: HashMap<i64, TargetMapRollup> = HashMap::new();
+        let mut zone_hits: HashMap<String, usize> = HashMap::new();
+        let mut explicit_callout_targets: HashSet<i64> = HashSet::new();
+        let mut scored_pois: Vec<(i32, RaidPoiHit)> = Vec::new();
+
+        // Capture map-level explicit callouts even when no specific POI name is attached.
+        for target in topside_targets {
+            let Some(item) = graph.item_by_id(target.item.id) else {
+                continue;
+            };
+            if item.finding_data.0.map_callouts.iter().any(|c| c.map_slug == map.slug) {
+                explicit_callout_targets.insert(target.item.id);
+                let rollup = target_rollups.entry(target.item.id).or_insert(TargetMapRollup {
+                    best_tier_pts: 6,
+                    matching_poi_count: 0,
+                    has_explicit_callout: true,
+                });
+                rollup.has_explicit_callout = true;
+            }
+        }
+
+        for poi in pois {
+            let tier_pts = loot_tier_weight(&poi.loot_tier);
+            let mut matched_items: Vec<PoiMatchedItem> = Vec::new();
+            let mut poi_hit_score = 0_i32;
+
+            for target in topside_targets {
+                let poi_matched_zones = intersect_zones(&poi.loot_zones.0, &target.item.locations);
+                let callout_note = graph.item_by_id(target.item.id).and_then(|item| {
+                    item.finding_data
+                        .0
+                        .map_callouts
+                        .iter()
+                        .find(|c| {
+                            c.map_slug == map.slug
+                                && c.poi_name
+                                    .as_deref()
+                                    .is_some_and(|poi_name| callout_matches_poi(poi_name, poi))
+                        })
+                        .map(callout_display_note)
+                });
+
+                if poi_matched_zones.is_empty() && callout_note.is_none() {
+                    continue;
+                }
+
+                for zone in &poi_matched_zones {
+                    *zone_hits.entry(zone.clone()).or_insert(0) += 1;
+                }
+
+                let target_weight = if target.is_direct_need {
+                    3
+                } else if target.is_craft_ingredient {
+                    2
+                } else {
+                    1
+                };
+                poi_hit_score += (target_weight * tier_pts) + if callout_note.is_some() { 25 } else { 0 };
+
+                let rollup = target_rollups.entry(target.item.id).or_insert(TargetMapRollup {
+                    best_tier_pts: tier_pts,
+                    matching_poi_count: 0,
+                    has_explicit_callout: false,
+                });
+                rollup.best_tier_pts = rollup.best_tier_pts.max(tier_pts);
+                rollup.matching_poi_count += 1;
+                if callout_note.is_some() {
+                    rollup.has_explicit_callout = true;
+                    explicit_callout_targets.insert(target.item.id);
+                }
+
+                matched_items.push(PoiMatchedItem {
+                    item: target.item.clone(),
+                    best_action: target.best_action,
+                    direct_remaining_qty: target.direct_remaining_qty,
+                    matched_zones: poi_matched_zones,
+                    callout_note,
+                });
+            }
+
+            if matched_items.is_empty() {
+                continue;
+            }
+
+            sort_poi_matched_items(&mut matched_items);
+
+            scored_pois.push((
+                poi_hit_score,
+                RaidPoiHit {
+                    slug: poi.slug.clone(),
+                    name: poi.name.clone(),
+                    layer: poi.layer.clone(),
+                    loot_tier: poi.loot_tier.clone(),
+                    loot_zones: poi.loot_zones.0.clone(),
+                    x_pct: poi.x_pct,
+                    y_pct: poi.y_pct,
+                    key_or_puzzle: poi.key_or_puzzle.clone(),
+                    notes: poi.notes.clone(),
+                    matched_items,
+                },
+            ));
+        }
+
+        if target_rollups.is_empty() {
+            continue;
+        }
+
+        let mut map_score = 0_i32;
+        let mut direct_need_count = 0_usize;
+        let mut scored_targets: Vec<(i32, &TopsideTarget)> = Vec::new();
+
+        for target in topside_targets {
+            let Some(rollup) = target_rollups.get(&target.item.id) else {
+                continue;
+            };
+            if target.is_direct_need {
+                direct_need_count += 1;
+            }
+            let target_weight = if target.is_direct_need {
+                3
+            } else if target.is_craft_ingredient {
+                2
+            } else {
+                1
+            };
+            let prio_bonus = if target.highest_priority == "high" { 2 } else { 1 };
+            let callout_pts = if rollup.has_explicit_callout { 30 } else { 0 };
+            let density_pts = (rollup.matching_poi_count.min(4) as i32 - 1).max(0) * 2;
+            let item_pts = (target_weight * (rollup.best_tier_pts + density_pts)) + prio_bonus + callout_pts;
+
+            map_score += item_pts;
+            scored_targets.push((item_pts, target));
+        }
+
+        scored_pois.sort_by(|(sa, a), (sb, b)| {
+            sb.cmp(sa)
+                .then_with(|| loot_tier_rank(&b.loot_tier).cmp(&loot_tier_rank(&a.loot_tier)))
+                .then_with(|| b.matched_items.len().cmp(&a.matched_items.len()))
+                .then_with(|| a.name.cmp(&b.name))
+        });
+
+        scored_targets.sort_by(|(sa, a), (sb, b)| {
+            sb.cmp(sa)
+                .then_with(|| action_sort_rank(a.best_action).cmp(&action_sort_rank(b.best_action)))
+                .then_with(|| a.item.name.cmp(&b.item.name))
+        });
+
+        let top_items: Vec<ItemSummary> = scored_targets
+            .into_iter()
+            .take(8)
+            .map(|(_, target)| target.item.clone())
+            .collect();
+
+        let mut zone_vec: Vec<(String, usize)> = zone_hits.into_iter().collect();
+        zone_vec.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        let top_zones: Vec<String> = zone_vec.into_iter().take(5).map(|(z, _)| z).collect();
+
+        recommendations.push(RaidMapRecommendation {
+            map_slug: map.slug.clone(),
+            map_name: map.name.clone(),
+            difficulty: map.difficulty,
+            raid_minutes: map.raid_minutes,
+            is_dynamic_loot: map.is_dynamic_loot,
+            banner_url: map.banner_url.clone(),
+            tactical_map_url: map.tactical_map_url.clone(),
+            score: map_score,
+            matched_target_count: target_rollups.len(),
+            direct_need_count,
+            explicit_callout_count: explicit_callout_targets.len(),
+            top_zones,
+            top_pois: scored_pois.into_iter().map(|(_, p)| p).collect(),
+            top_items,
+        });
+    }
+
+    recommendations.sort_by(|a, b| {
+        b.score
+            .cmp(&a.score)
+            .then_with(|| b.direct_need_count.cmp(&a.direct_need_count))
+            .then_with(|| b.explicit_callout_count.cmp(&a.explicit_callout_count))
+            .then_with(|| b.matched_target_count.cmp(&a.matched_target_count))
+            .then_with(|| a.difficulty.cmp(&b.difficulty))
+            .then_with(|| a.map_name.cmp(&b.map_name))
+    });
+
+    recommendations
+}
+
+pub fn build_maps_page_data(
+    graph: &CatalogGraph,
+    plan: &LootPlan,
+    highlight_item: Option<&Item>,
+) -> Vec<InteractiveMapData> {
+    let raid_rec_by_slug: HashMap<&str, &RaidMapRecommendation> = plan
+        .map_recommendations
+        .iter()
+        .map(|rec| (rec.map_slug.as_str(), rec))
+        .collect();
+
+    let highlight_scores: HashMap<String, i32> = highlight_item
+        .map(|item| {
+            compute_item_map_recommendations(graph, item)
+                .into_iter()
+                .map(|rec| (rec.map_slug, rec.score))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let mut maps_with_rank: Vec<(usize, i32, InteractiveMapData)> = Vec::with_capacity(graph.maps.len());
+
+    for (orig_idx, map) in graph.maps.iter().enumerate() {
+        let raid_rec = raid_rec_by_slug.get(map.slug.as_str()).copied();
+        let pois_by_slug: HashMap<&str, &RaidPoiHit> = raid_rec
+            .map(|rec| rec.top_pois.iter().map(|p| (p.slug.as_str(), p)).collect())
+            .unwrap_or_default();
+
+        let pois: Vec<InteractivePoiView> = graph
+            .pois_for_map(map.id)
+            .into_iter()
+            .map(|poi| {
+                let matched_items = pois_by_slug
+                    .get(poi.slug.as_str())
+                    .map(|hit| hit.matched_items.clone())
+                    .unwrap_or_default();
+
+                let (highlight_match, highlight_callout) = match highlight_item {
+                    Some(item) => {
+                        let zone_hit = !intersect_zones(&poi.loot_zones.0, &item.locations.0).is_empty();
+                        let callout_note = item
+                            .finding_data
+                            .0
+                            .map_callouts
+                            .iter()
+                            .find(|c| {
+                                c.map_slug == map.slug
+                                    && c.poi_name
+                                        .as_deref()
+                                        .is_some_and(|poi_name| callout_matches_poi(poi_name, poi))
+                            })
+                            .map(callout_display_note);
+                        (zone_hit || callout_note.is_some(), callout_note)
+                    }
+                    None => (false, None),
+                };
+
+                InteractivePoiView {
+                    slug: poi.slug.clone(),
+                    name: poi.name.clone(),
+                    layer: poi.layer.clone(),
+                    loot_tier: poi.loot_tier.clone(),
+                    loot_zones: poi.loot_zones.0.clone(),
+                    x_pct: poi.x_pct,
+                    y_pct: poi.y_pct,
+                    key_or_puzzle: poi.key_or_puzzle.clone(),
+                    notes: poi.notes.clone(),
+                    matched_items,
+                    highlight_match,
+                    highlight_callout,
+                }
+            })
+            .collect();
+
+        let (score, matched_target_count, direct_need_count, top_zones) = match raid_rec {
+            Some(rec) => (
+                rec.score,
+                rec.matched_target_count,
+                rec.direct_need_count,
+                rec.top_zones.clone(),
+            ),
+            None => (0, 0, 0, Vec::new()),
+        };
+
+        let sort_score = if highlight_item.is_some() {
+            *highlight_scores.get(&map.slug).unwrap_or(&0)
+        } else {
+            score
+        };
+
+        maps_with_rank.push((
+            orig_idx,
+            sort_score,
+            InteractiveMapData {
+                slug: map.slug.clone(),
+                name: map.name.clone(),
+                wiki_page: map.wiki_page.clone(),
+                difficulty: map.difficulty,
+                unlock_rounds: map.unlock_rounds,
+                raid_minutes: map.raid_minutes,
+                is_dynamic_loot: map.is_dynamic_loot,
+                banner_url: map.banner_url.clone(),
+                tactical_map_url: map.tactical_map_url.clone(),
+                secondary_map_url: map.secondary_map_url.clone(),
+                primary_layer_label: map.primary_layer_label.clone(),
+                secondary_layer_label: map.secondary_layer_label.clone(),
+                description: map.description.clone(),
+                conditions: map.conditions.0.clone(),
+                score,
+                matched_target_count,
+                direct_need_count,
+                top_zones,
+                pois,
+            },
+        ));
+    }
+
+    maps_with_rank
+        .sort_by(|(idx_a, score_a, _), (idx_b, score_b, _)| score_b.cmp(score_a).then_with(|| idx_a.cmp(idx_b)));
+
+    maps_with_rank.into_iter().map(|(_, _, map)| map).collect()
+}
+
+fn intersect_zones(poi_zones: &[String], item_zones: &[String]) -> Vec<String> {
+    let mut matched = Vec::new();
+    for pz in poi_zones {
+        if item_zones.iter().any(|iz| iz.eq_ignore_ascii_case(pz)) {
+            push_unique(&mut matched, pz);
+        }
+    }
+    matched
+}
+
+fn callout_matches_poi(callout_poi_name: &str, poi: &MapPoi) -> bool {
+    let callout_slug = slugify(callout_poi_name);
+    if callout_slug.is_empty() {
+        return false;
+    }
+    let poi_slug = slugify(&poi.name);
+    if callout_slug == poi_slug || callout_slug == poi.slug {
+        return true;
+    }
+    if callout_slug.len() >= 4 && (poi_slug.contains(&callout_slug) || callout_slug.contains(&poi_slug)) {
+        return true;
+    }
+    if callout_poi_name.trim().len() >= 5
+        && let Some(ref notes) = poi.notes
+        && notes
+            .to_ascii_lowercase()
+            .contains(&callout_poi_name.trim().to_ascii_lowercase())
+    {
+        return true;
+    }
+    false
+}
+
+fn callout_display_note(callout: &MapCallout) -> String {
+    let trimmed = callout.note.trim();
+    if !trimmed.is_empty() {
+        trimmed.to_owned()
+    } else if let Some(ref poi_name) = callout.poi_name {
+        format!("Explicit wiki callout at {poi_name}.")
+    } else {
+        "Explicit wiki map callout.".to_owned()
+    }
+}
+
+fn loot_tier_weight(tier: &str) -> i32 {
+    match tier.trim().to_ascii_lowercase().as_str() {
+        "high" => 12,
+        "medium" => 7,
+        "dynamic" => 6,
+        _ => 3,
+    }
+}
+
+fn loot_tier_rank(tier: &str) -> u8 {
+    match tier.trim().to_ascii_lowercase().as_str() {
+        "high" => 4,
+        "medium" => 3,
+        "dynamic" => 2,
+        _ => 1,
+    }
+}
+
+fn sort_poi_matched_items(items: &mut [PoiMatchedItem]) {
+    items.sort_by(|a, b| {
+        b.callout_note
+            .is_some()
+            .cmp(&a.callout_note.is_some())
+            .then_with(|| action_sort_rank(a.best_action).cmp(&action_sort_rank(b.best_action)))
+            .then_with(|| b.direct_remaining_qty.cmp(&a.direct_remaining_qty))
+            .then_with(|| a.item.name.cmp(&b.item.name))
+    });
 }

@@ -1,8 +1,10 @@
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::services::catalog::{load_catalog_graph, load_tracker_snapshot};
-use crate::services::loot_planner::{ItemSummary, compute_loot_plan, evaluate_topside_items};
+use crate::services::catalog::{load_catalog_graph, load_tracker_snapshot, zone_icons};
+use crate::services::loot_planner::{
+    ItemSummary, build_map_highlight_item, build_maps_page_data, compute_loot_plan, evaluate_topside_items,
+};
 
 #[laravel::query]
 pub struct ApiItemsQuery {
@@ -19,6 +21,14 @@ pub struct ApiItemsQuery {
 
 #[laravel::query]
 pub struct ApiLootPlanQuery {
+    pub owner: Option<String>,
+}
+
+#[laravel::query]
+pub struct ApiMapsQuery {
+    pub map: Option<String>,
+    pub item: Option<String>,
+    pub zone: Option<String>,
     pub owner: Option<String>,
 }
 
@@ -91,4 +101,45 @@ pub async fn loot_plan(Query(query): Query<ApiLootPlanQuery>) -> laravel::Result
     let plan = compute_loot_plan(&graph, &tracker, owner_filter);
 
     Ok(Json(plan).into_response())
+}
+
+pub async fn maps(Query(query): Query<ApiMapsQuery>) -> laravel::Result<Response> {
+    let graph = load_catalog_graph().await?;
+    let tracker = load_tracker_snapshot().await?;
+    let owner_filter = query
+        .owner
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| matches!(*value, "shared" | "raider_1" | "raider_2"));
+    let plan = compute_loot_plan(&graph, &tracker, owner_filter);
+
+    let highlight_item_record = query
+        .item
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .and_then(|q| graph.item_by_slug(q).or_else(|| graph.find_item_by_query(q)));
+    let highlight_item = highlight_item_record.map(build_map_highlight_item);
+
+    let mut maps = build_maps_page_data(&graph, &plan, highlight_item_record);
+
+    if let Some(map_q) = query.map.as_deref().map(str::trim).filter(|s| !s.is_empty())
+        && let Some(found) = graph.map_by_slug(map_q).or_else(|| graph.find_map_by_query(map_q))
+    {
+        maps.retain(|m| m.slug == found.slug);
+    }
+
+    if let Some(zone_q) = query.zone.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        for map in &mut maps {
+            map.pois
+                .retain(|poi| poi.loot_zones.iter().any(|z| z.eq_ignore_ascii_case(zone_q)));
+        }
+    }
+
+    Ok(Json(json!({
+        "maps": maps,
+        "highlight_item": highlight_item,
+        "zone_icons": zone_icons(),
+    }))
+    .into_response())
 }

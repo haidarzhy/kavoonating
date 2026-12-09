@@ -141,7 +141,7 @@ async fn mcp_protocol_handshake_discovery_notifications_and_methods(app: Applica
 }
 
 #[laravel::test]
-async fn mcp_tools_list_exposes_all_ten_tools_with_annotations(app: Application) {
+async fn mcp_tools_list_exposes_all_eleven_tools_with_annotations(app: Application) {
     let response = mcp_post(
         &app,
         json!({
@@ -154,7 +154,7 @@ async fn mcp_tools_list_exposes_all_ten_tools_with_annotations(app: Application)
     .await;
 
     let tools = response["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 10);
+    assert_eq!(tools.len(), 11);
 
     let expected_read_only = [
         ("search_items", true),
@@ -163,6 +163,7 @@ async fn mcp_tools_list_exposes_all_ten_tools_with_annotations(app: Application)
         ("get_tracker_state", true),
         ("get_topside_loot_plan", true),
         ("check_topside_items", true),
+        ("get_map_guide", true),
         ("sync_inventory", false),
         ("upsert_needs", false),
         ("remove_needs", false),
@@ -183,8 +184,8 @@ async fn mcp_tools_list_exposes_all_ten_tools_with_annotations(app: Application)
     assert_eq!(remove_tool["annotations"]["destructiveHint"], true);
 
     let summaries = tool_summaries();
-    assert_eq!(summaries.len(), 10);
-    assert_eq!(summaries.iter().filter(|t| t.read_only).count(), 6);
+    assert_eq!(summaries.len(), 11);
+    assert_eq!(summaries.iter().filter(|t| t.read_only).count(), 7);
     assert_eq!(summaries.iter().filter(|t| !t.read_only).count(), 4);
 }
 
@@ -415,6 +416,8 @@ async fn mcp_end_to_end_screenshot_workflow(app: Application) {
     .await;
     assert_eq!(details["result"]["isError"], false);
     assert_eq!(details["result"]["structuredContent"]["item"]["slug"], "ferro-iv");
+    assert!(details["result"]["structuredContent"]["finding_data"].is_object());
+    assert!(details["result"]["structuredContent"]["map_recommendations"].is_array());
     assert!(
         !details["result"]["structuredContent"]["craft_tree"]["recipes"]
             .as_array()
@@ -440,6 +443,96 @@ async fn mcp_end_to_end_screenshot_workflow(app: Application) {
     assert_eq!(plan["result"]["structuredContent"]["stats"]["active_goal_count"], 2);
     assert!(
         !plan["result"]["structuredContent"]["topside_targets"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        !plan["result"]["structuredContent"]["map_recommendations"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+
+    // 6b. Query Tool #11 get_map_guide (all maps + filtered by map & item + invalid map error)
+    let map_guide = mcp_post(
+        &app,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 291,
+            "method": "tools/call",
+            "params": {
+                "name": "get_map_guide",
+                "arguments": {}
+            }
+        }),
+    )
+    .await;
+    assert_eq!(map_guide["result"]["isError"], false);
+    assert_eq!(
+        map_guide["result"]["structuredContent"]["maps"]
+            .as_array()
+            .unwrap()
+            .len(),
+        7
+    );
+    assert_eq!(
+        map_guide["result"]["structuredContent"]["zone_icons"]
+            .as_object()
+            .unwrap()
+            .len(),
+        13
+    );
+
+    let map_guide_filtered = mcp_post(
+        &app,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 292,
+            "method": "tools/call",
+            "params": {
+                "name": "get_map_guide",
+                "arguments": {
+                    "map": "Dam Battlegrounds",
+                    "item": "Rusted Gear"
+                }
+            }
+        }),
+    )
+    .await;
+    assert_eq!(map_guide_filtered["result"]["isError"], false);
+    assert_eq!(
+        map_guide_filtered["result"]["structuredContent"]["maps"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        map_guide_filtered["result"]["structuredContent"]["maps"][0]["slug"],
+        "dam-battlegrounds"
+    );
+    assert_eq!(
+        map_guide_filtered["result"]["structuredContent"]["highlight_item"]["item"]["slug"],
+        "rusted-gear"
+    );
+
+    let map_guide_invalid = mcp_post(
+        &app,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 293,
+            "method": "tools/call",
+            "params": {
+                "name": "get_map_guide",
+                "arguments": { "map": "Nonexistent Planet 99" }
+            }
+        }),
+    )
+    .await;
+    assert_eq!(map_guide_invalid["result"]["isError"], true);
+    assert!(
+        !map_guide_invalid["result"]["structuredContent"]["available_maps"]
             .as_array()
             .unwrap()
             .is_empty()

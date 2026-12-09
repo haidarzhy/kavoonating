@@ -8,4 +8,5 @@ pub fn routes(route: &mut Router) {
     route.get("/items", api::items);
     route.post("/topside-check", api::topside_check);
     route.get("/loot-plan", api::loot_plan);
+    route.get("/maps", api::maps);
 }

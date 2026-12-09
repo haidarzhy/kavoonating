@@ -3,10 +3,10 @@ use app::models::{
     SalvageOutput, SquadSettings, WorkshopUpgrade,
 };
 use app::services::catalog::{
-    CatalogGraph, TrackerSnapshot, load_catalog_graph, load_tracker_snapshot, sync_embedded_catalog,
+    CatalogGraph, TrackerSnapshot, load_catalog_graph, load_tracker_snapshot, sync_embedded_catalog, zone_icons,
 };
 use app::services::loot_planner::{
-    StepKind, TopsideAction, build_item_explorer, compute_loot_plan, evaluate_topside_items,
+    StepKind, TopsideAction, build_item_explorer, build_maps_page_data, compute_loot_plan, evaluate_topside_items,
 };
 use laravel::db::Json;
 use laravel::model::{create, update};
@@ -19,6 +19,13 @@ async fn migration_seeds_full_catalog_and_sync_is_idempotent(_app: Application) 
     assert_eq!(graph.recipes.len(), 294);
     assert_eq!(graph.salvage_outputs.len(), 1049);
     assert_eq!(graph.upgrades.len(), 27);
+    assert_eq!(graph.maps.len(), 7);
+    assert!(
+        graph.map_pois.len() >= 70,
+        "expected >= 70 map POIs across 7 maps, got {}",
+        graph.map_pois.len()
+    );
+    assert_eq!(zone_icons().len(), 13);
 
     let settings = SquadSettings::query().first().await?;
     assert!(settings.is_some());
@@ -31,29 +38,60 @@ async fn migration_seeds_full_catalog_and_sync_is_idempotent(_app: Application) 
     assert_eq!(ferro_iv.tier, Some(4));
     assert!(!ferro_iv.image_url.is_empty());
 
+    let dam = graph
+        .map_by_slug("dam-battlegrounds")
+        .expect("dam-battlegrounds map must exist");
+    assert!(!dam.tactical_map_url.is_empty());
+    assert!(!dam.banner_url.is_empty());
+    let dam_pois = graph.pois_for_map(dam.id);
+    assert!(
+        dam_pois.iter().any(|p| p.name == "Hydroponic Dome Complex"),
+        "Dam Battlegrounds should include Hydroponic Dome Complex POI"
+    );
+
+    let pendola = graph.map_by_slug("pendola-pass").expect("pendola-pass map must exist");
+    assert!(pendola.is_dynamic_loot);
+
+    for multi_layer_slug in ["spaceport", "the-blue-gate", "stella-montis"] {
+        let map = graph
+            .map_by_slug(multi_layer_slug)
+            .unwrap_or_else(|| panic!("{multi_layer_slug} must exist"));
+        assert!(
+            map.secondary_map_url.is_some(),
+            "{multi_layer_slug} should have a secondary layer map URL"
+        );
+    }
+
     let gunsmith_2 = graph
         .find_upgrade_by_station_level("Gunsmith", 2)
         .expect("Gunsmith Lv 2 must exist");
     let before_ferro_id = ferro_iv.id;
     let before_upgrade_id = gunsmith_2.id;
+    let before_dam_id = dam.id;
+    let before_poi_count = graph.map_pois.len();
 
-    // Re-running sync must be idempotent and preserve existing item/upgrade IDs.
+    // Re-running sync must be idempotent and preserve existing item/upgrade/map IDs.
     let stats = sync_embedded_catalog().await?;
     assert_eq!(stats.items, 693);
     assert_eq!(stats.crafting_recipes, 294);
     assert_eq!(stats.salvage_outputs, 1049);
     assert_eq!(stats.workshop_upgrades, 27);
+    assert_eq!(stats.maps, 7);
+    assert_eq!(stats.map_pois, before_poi_count);
 
     let reloaded = load_catalog_graph().await?;
     assert_eq!(reloaded.items.len(), 693);
     assert_eq!(reloaded.recipes.len(), 294);
     assert_eq!(reloaded.salvage_outputs.len(), 1049);
     assert_eq!(reloaded.upgrades.len(), 27);
+    assert_eq!(reloaded.maps.len(), 7);
+    assert_eq!(reloaded.map_pois.len(), before_poi_count);
     assert_eq!(reloaded.item_by_slug("ferro-iv").unwrap().id, before_ferro_id);
     assert_eq!(
         reloaded.find_upgrade_by_station_level("Gunsmith", 2).unwrap().id,
         before_upgrade_id
     );
+    assert_eq!(reloaded.map_by_slug("dam-battlegrounds").unwrap().id, before_dam_id);
 
     Ok(())
 }
@@ -514,6 +552,94 @@ async fn solver_is_cycle_safe_on_cyclic_craft_and_salvage_graphs(_app: Applicati
 
     let explorer = build_item_explorer(&graph, &tracker, &alpha.slug).unwrap();
     assert!(!explorer.craft_tree.recipes.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn maps_finding_data_and_map_recommendations_work_for_items_and_goals(_app: Application) -> laravel::Result<()> {
+    let graph = load_catalog_graph().await?;
+
+    // Verify rich finding_data synced from wiki catalog
+    let with_sources = graph
+        .items
+        .iter()
+        .filter(|i| !i.finding_data.0.source_methods.is_empty())
+        .count();
+    assert!(
+        with_sources >= 400,
+        "expected >= 400 items with finding_data.source_methods, got {with_sources}"
+    );
+
+    let with_arc = graph
+        .items
+        .iter()
+        .filter(|i| !i.finding_data.0.arc_sources.is_empty())
+        .count();
+    assert!(
+        with_arc >= 50,
+        "expected >= 50 items with ARC enemy sources, got {with_arc}"
+    );
+
+    let with_traders = graph
+        .items
+        .iter()
+        .filter(|i| !i.finding_data.0.trader_offers.is_empty())
+        .count();
+    assert!(
+        with_traders >= 50,
+        "expected >= 50 items with trader offers, got {with_traders}"
+    );
+
+    // Track Gunsmith Lv 2 upgrade and check squad + item map recommendations
+    let gunsmith_2 = graph
+        .find_upgrade_by_station_level("Gunsmith", 2)
+        .expect("Gunsmith Lv 2 must exist");
+    create!(NeedGoal {
+        goal_type: "upgrade",
+        workshop_upgrade_id: Some(gunsmith_2.id),
+        quantity: 1,
+        category: "upgrade",
+        priority: "high",
+        owner: "shared",
+    })
+    .await?;
+
+    let tracker = load_tracker_snapshot().await?;
+    let plan = compute_loot_plan(&graph, &tracker, None);
+    assert!(
+        !plan.map_recommendations.is_empty(),
+        "active Gunsmith Lv 2 goal should produce ranked raid map recommendations"
+    );
+    let top_map = &plan.map_recommendations[0];
+    assert!(top_map.score > 0);
+    assert!(top_map.matched_target_count > 0);
+    assert!(top_map.direct_need_count > 0);
+    assert!(!top_map.top_pois.is_empty());
+    assert!(!top_map.top_items.is_empty());
+
+    // Verify single-item explorer includes finding_data and ranked map_recommendations
+    let rusted_tools_explorer =
+        build_item_explorer(&graph, &tracker, "rusted-tools").expect("explorer for rusted-tools");
+    assert!(!rusted_tools_explorer.map_recommendations.is_empty());
+    for rec in &rusted_tools_explorer.map_recommendations {
+        assert!(rec.score > 0);
+        for poi in &rec.recommended_pois {
+            assert!((0.0..=100.0).contains(&poi.x_pct));
+            assert!((0.0..=100.0).contains(&poi.y_pct));
+        }
+    }
+
+    // Verify interactive maps page data always returns all 7 maps with highlight overlay
+    let rusted_tools = graph.item_by_slug("rusted-tools").unwrap();
+    let maps_page = build_maps_page_data(&graph, &plan, Some(rusted_tools));
+    assert_eq!(maps_page.len(), 7);
+    assert!(
+        maps_page
+            .iter()
+            .any(|m| m.pois.iter().any(|p| p.highlight_match && !p.matched_items.is_empty())),
+        "expected at least one POI to match highlighted rusted-tools and active plan targets"
+    );
 
     Ok(())
 }

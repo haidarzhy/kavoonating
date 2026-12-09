@@ -14,8 +14,28 @@ async fn all_inertia_pages_render_with_expected_components(app: Application) -> 
         .has("rarities")
         .has("squadSettings")
         .has("navStats")
+        .has("zoneIcons")
         .has("productionMcpUrl")
         .has("mcpEndpointUrl");
+
+    app.get("/maps")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Maps")
+        .has("maps")
+        .has("selectedMapSlug")
+        .has("zoneIcons")
+        .has("allZones");
+
+    app.get("/maps?map=buried-city&item=rusted-tools&zone=Industrial")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Maps")
+        .has("maps")
+        .has("selectedMapSlug")
+        .has("highlightItem");
 
     app.get("/needs")
         .await
@@ -240,6 +260,30 @@ async fn json_api_endpoints_return_items_topside_verdicts_and_loot_plan(app: App
         plan_res["topside_targets"]
             .as_array()
             .is_some_and(|arr| !arr.is_empty())
+    );
+    assert!(
+        plan_res["map_recommendations"]
+            .as_array()
+            .is_some_and(|arr| !arr.is_empty())
+    );
+
+    let maps_res = app.get("/api/maps?item=rusted-tools").await.assert_ok().json();
+    let maps_arr = maps_res["maps"].as_array().expect("maps array");
+    assert_eq!(maps_arr.len(), 7);
+    assert_eq!(maps_res["highlight_item"]["item"]["slug"], "rusted-tools");
+    assert_eq!(maps_res["zone_icons"].as_object().expect("zone_icons object").len(), 13);
+
+    let filtered_maps = app
+        .get("/api/maps?map=dam-battlegrounds&zone=Industrial")
+        .await
+        .assert_ok()
+        .json();
+    let filtered_arr = filtered_maps["maps"].as_array().expect("filtered maps array");
+    assert_eq!(filtered_arr.len(), 1);
+    assert_eq!(filtered_arr[0]["slug"], "dam-battlegrounds");
+    assert!(
+        !filtered_arr[0]["pois"].as_array().unwrap().is_empty(),
+        "Dam Battlegrounds should have Industrial POIs"
     );
 
     Ok(())

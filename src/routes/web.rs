@@ -1,6 +1,6 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{catalog, dashboard, excluded_items, items, mcp_setup, needs, squad_settings, stash};
+use crate::http::handlers::{catalog, dashboard, excluded_items, items, maps, mcp_setup, needs, squad_settings, stash};
 
 pub fn routes(route: &mut Router) {
     route.get("/", dashboard::index);
@@ -19,6 +19,7 @@ pub fn routes(route: &mut Router) {
 
     route.patch("/squad-settings", squad_settings::update);
 
+    route.get("/maps", maps::index);
     route.get("/catalog", catalog::index);
     route.get("/items/{slug}", items::show);
     route.get("/mcp-setup", mcp_setup::show);

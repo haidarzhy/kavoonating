@@ -3,6 +3,7 @@ pub mod catalog;
 pub mod dashboard;
 pub mod excluded_items;
 pub mod items;
+pub mod maps;
 pub mod mcp;
 pub mod mcp_setup;
 pub mod needs;

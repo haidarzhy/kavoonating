@@ -11,6 +11,42 @@ pub struct ItemQuantity {
     pub qty: i32,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TraderOffer {
+    pub trader: String,
+    #[serde(default)]
+    pub price: Option<i32>,
+    #[serde(default)]
+    pub currency: Option<String>,
+    #[serde(default)]
+    pub daily_limit: Option<i32>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MapCallout {
+    pub map_slug: String,
+    #[serde(default)]
+    pub poi_name: Option<String>,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ItemFindingData {
+    #[serde(default)]
+    pub source_methods: Vec<String>,
+    #[serde(default)]
+    pub arc_sources: Vec<String>,
+    #[serde(default)]
+    pub container_sources: Vec<String>,
+    #[serde(default)]
+    pub trader_offers: Vec<TraderOffer>,
+    #[serde(default)]
+    pub map_callouts: Vec<MapCallout>,
+    #[serde(default)]
+    pub wiki_guide: Option<String>,
+}
+
 #[model(route_key = "slug")]
 pub struct Item {
     pub id: i64,
@@ -28,6 +64,8 @@ pub struct Item {
     pub item_type: String,
     #[default]
     pub locations: Json<Vec<String>>,
+    #[default]
+    pub finding_data: Json<ItemFindingData>,
     #[default]
     pub description: String,
     pub weight: Option<f64>,

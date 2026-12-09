@@ -16,10 +16,11 @@ const MODERN_PROTOCOL_VERSION: &str = "2026-07-28";
 const SUPPORTED_VERSIONS: &[&str] = &["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
 const LEGACY_VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26"];
 
-const MCP_INSTRUCTIONS: &str = "Kavoonating is an ARC Raiders duo loot, crafting, and salvaging tracker for two Raiders in Speranza. \
+const MCP_INSTRUCTIONS: &str = "Kavoonating is an ARC Raiders duo loot, crafting, salvaging, and tactical map tracker for two Raiders in Speranza. \
 Use sync_inventory to update stash counts from screenshots, upsert_needs/remove_needs for item or workshop upgrade goals, \
 and set_not_needed to exclude ignored items. During a topside raid or from a loot screenshot, call check_topside_items for instant \
-keep/recycle/salvage/skip verdicts or get_topside_loot_plan for full multi-level craft + salvage shopping lists.";
+keep/recycle/salvage/skip verdicts, get_topside_loot_plan for full multi-level craft + salvage shopping lists, or get_map_guide \
+to see the best maps, High/Medium loot POIs, key rooms, and wiki finding callouts for any item or the duo's active goals.";
 
 const VALID_OWNERS: &[&str] = &["shared", "raider_1", "raider_2"];
 const VALID_CATEGORIES: &[&str] = &["upgrade", "arms", "play", "quest"];
@@ -276,6 +277,7 @@ async fn dispatch_tool(name: &str, arguments: Value) -> ToolDispatch {
         "get_tracker_state" => tool_get_tracker_state(arguments).await,
         "get_topside_loot_plan" => tool_get_topside_loot_plan(arguments).await,
         "check_topside_items" => tool_check_topside_items(arguments).await,
+        "get_map_guide" => tool_get_map_guide(arguments).await,
         "sync_inventory" => tool_sync_inventory(arguments).await,
         "upsert_needs" => tool_upsert_needs(arguments).await,
         "remove_needs" => tool_remove_needs(arguments).await,
@@ -438,6 +440,78 @@ async fn tool_get_item_details(arguments: Value) -> laravel::Result<Value> {
     }
     if !explorer.item.locations.is_empty() {
         lines.push(format!("Locations: {}", explorer.item.locations.join(", ")));
+    }
+    if !explorer.finding_data.source_methods.is_empty() {
+        lines.push(format!(
+            "Source methods: {}",
+            explorer.finding_data.source_methods.join(", ")
+        ));
+    }
+    if !explorer.finding_data.arc_sources.is_empty() {
+        lines.push(format!(
+            "ARC enemy drops: {}",
+            explorer.finding_data.arc_sources.join(", ")
+        ));
+    }
+    if !explorer.finding_data.container_sources.is_empty() {
+        lines.push(format!(
+            "Best containers: {}",
+            explorer.finding_data.container_sources.join(", ")
+        ));
+    }
+    if !explorer.finding_data.trader_offers.is_empty() {
+        let offers: Vec<String> = explorer
+            .finding_data
+            .trader_offers
+            .iter()
+            .map(|offer| {
+                let price_part = match (offer.price, offer.currency.as_deref()) {
+                    (Some(price), Some(currency)) if !currency.is_empty() => format!(" ({price} {currency})"),
+                    (Some(price), _) => format!(" ({price})"),
+                    _ => String::new(),
+                };
+                let limit_part = offer
+                    .daily_limit
+                    .map(|limit| format!(", {limit}/day"))
+                    .unwrap_or_default();
+                format!("{}{}{}", offer.trader, price_part, limit_part)
+            })
+            .collect();
+        lines.push(format!("Sold by traders: {}", offers.join("; ")));
+    }
+    if let Some(ref guide) = explorer.finding_data.wiki_guide
+        && !guide.trim().is_empty()
+    {
+        lines.push(format!("Wiki finding guide: {}", guide.trim()));
+    }
+    if !explorer.map_recommendations.is_empty() {
+        lines.push("Recommended maps & POIs:".to_owned());
+        for rec in explorer.map_recommendations.iter().take(4) {
+            let poi_list: Vec<String> = rec
+                .recommended_pois
+                .iter()
+                .take(4)
+                .map(|poi| {
+                    if poi.is_explicit_callout {
+                        format!("{} [{} | WIKI CALLOUT]", poi.name, poi.loot_tier.to_uppercase())
+                    } else {
+                        format!("{} [{}]", poi.name, poi.loot_tier.to_uppercase())
+                    }
+                })
+                .collect();
+            let callout_note = rec
+                .callouts
+                .first()
+                .map(|c| format!(" — {}", c.note))
+                .unwrap_or_default();
+            lines.push(format!(
+                "  - {} (score {}): {}{}",
+                rec.map_name,
+                rec.score,
+                poi_list.join(", "),
+                callout_note
+            ));
+        }
     }
     if !explorer.recycle_outputs.is_empty() {
         let outs: Vec<String> = explorer
@@ -884,6 +958,33 @@ async fn tool_get_topside_loot_plan(arguments: Value) -> laravel::Result<Value> 
         lines.push("No active goals tracked yet. Use upsert_needs to add workshop upgrades or items.".to_owned());
     }
 
+    if !plan.map_recommendations.is_empty() {
+        lines.push("\nRecommended Raid Maps (Best Drops):".to_owned());
+        for (idx, rec) in plan.map_recommendations.iter().take(4).enumerate() {
+            let pois: Vec<String> = rec
+                .top_pois
+                .iter()
+                .take(4)
+                .map(|p| format!("{} [{}]", p.name, p.loot_tier.to_uppercase()))
+                .collect();
+            let zones = if rec.top_zones.is_empty() {
+                String::new()
+            } else {
+                format!(" | Zones: {}", rec.top_zones.join(", "))
+            };
+            lines.push(format!(
+                "{}. {} (score {}, {} targets, {} direct){} — Top POIs: {}",
+                idx + 1,
+                rec.map_name,
+                rec.score,
+                rec.matched_target_count,
+                rec.direct_need_count,
+                zones,
+                pois.join(", ")
+            ));
+        }
+    }
+
     let mut structured = serde_json::to_value(&plan).unwrap_or_else(|_| json!({}));
     if let Some(map) = structured.as_object_mut() {
         map.insert("location_filter".to_owned(), json!(location_filter));
@@ -955,6 +1056,188 @@ async fn tool_check_topside_items(arguments: Value) -> laravel::Result<Value> {
         json!({
             "count": verdicts.len(),
             "verdicts": verdicts,
+        }),
+    ))
+}
+
+#[derive(Deserialize)]
+struct GetMapGuideArgs {
+    #[serde(default)]
+    map: Option<String>,
+    #[serde(default)]
+    item: Option<String>,
+    #[serde(default)]
+    zone: Option<String>,
+    #[serde(default)]
+    owner: Option<String>,
+}
+
+async fn tool_get_map_guide(arguments: Value) -> laravel::Result<Value> {
+    let args: GetMapGuideArgs = match serde_json::from_value(arguments) {
+        Ok(parsed) => parsed,
+        Err(err) => return Ok(tool_error(format!("Invalid get_map_guide arguments: {err}"), None)),
+    };
+
+    let owner_filter = match normalize_optional_owner(args.owner.as_deref()) {
+        Ok(owner) => owner,
+        Err(msg) => return Ok(tool_error(msg, None)),
+    };
+
+    let graph = catalog::load_catalog_graph().await?;
+    let tracker = catalog::load_tracker_snapshot().await?;
+    let plan = loot_planner::compute_loot_plan(&graph, &tracker, owner_filter.as_deref());
+
+    let highlight_item_record = if let Some(raw_item) = args.item.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let Some(found) = graph
+            .item_by_slug(raw_item)
+            .or_else(|| graph.find_item_by_query(raw_item))
+        else {
+            let suggestions = suggest_items(&graph, raw_item);
+            return Ok(tool_error(
+                format!("Could not find ARC Raiders item matching \"{raw_item}\"."),
+                Some(json!({ "query": raw_item, "suggestions": suggestions })),
+            ));
+        };
+        Some(found)
+    } else {
+        None
+    };
+
+    let requested_map = if let Some(raw_map) = args.map.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let Some(found) = graph.map_by_slug(raw_map).or_else(|| graph.find_map_by_query(raw_map)) else {
+            let available: Vec<String> = graph
+                .maps
+                .iter()
+                .map(|m| format!("{} (`{}`)", m.name, m.slug))
+                .collect();
+            return Ok(tool_error(
+                format!("Could not find ARC Raiders map matching \"{raw_map}\"."),
+                Some(json!({ "query": raw_map, "available_maps": available })),
+            ));
+        };
+        Some(found)
+    } else {
+        None
+    };
+
+    let zone_filter = args.zone.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let highlight_item = highlight_item_record.map(loot_planner::build_map_highlight_item);
+
+    let mut maps = loot_planner::build_maps_page_data(&graph, &plan, highlight_item_record);
+
+    if let Some(target_map) = requested_map {
+        maps.retain(|m| m.slug == target_map.slug);
+    }
+
+    if let Some(zone) = zone_filter {
+        for map in &mut maps {
+            map.pois
+                .retain(|poi| poi.loot_zones.iter().any(|z| z.eq_ignore_ascii_case(zone)));
+        }
+        if requested_map.is_none() {
+            maps.retain(|m| !m.pois.is_empty());
+        }
+    }
+
+    let mut lines = Vec::new();
+    if let Some(ref hi) = highlight_item {
+        lines.push(format!("Map & Finding Guide for {} (`{}`)", hi.item.name, hi.item.slug));
+        if !hi.matched_zones.is_empty() {
+            lines.push(format!("Loot Zones: {}", hi.matched_zones.join(", ")));
+        }
+        if !hi.finding_data.arc_sources.is_empty() {
+            lines.push(format!("ARC Drops: {}", hi.finding_data.arc_sources.join(", ")));
+        }
+        if !hi.finding_data.container_sources.is_empty() {
+            lines.push(format!(
+                "Best Containers: {}",
+                hi.finding_data.container_sources.join(", ")
+            ));
+        }
+        if let Some(ref guide) = hi.finding_data.wiki_guide
+            && !guide.trim().is_empty()
+        {
+            lines.push(format!("Wiki Guide: {}", guide.trim()));
+        }
+    } else {
+        lines.push(format!(
+            "ARC Raiders Tactical Map Guide ({} map(s), {} active topside target(s))",
+            maps.len(),
+            plan.stats.topside_target_count
+        ));
+    }
+
+    for (idx, map) in maps.iter().enumerate() {
+        let dyn_tag = if map.is_dynamic_loot { " | DYNAMIC LOOT" } else { "" };
+        lines.push(format!(
+            "\n{}. {} (`{}`) — Diff {}/5, {}m{} | Active plan: {} target(s), {} direct need(s)",
+            idx + 1,
+            map.name,
+            map.slug,
+            map.difficulty,
+            map.raid_minutes,
+            dyn_tag,
+            map.matched_target_count,
+            map.direct_need_count
+        ));
+
+        let mut shown_pois = 0usize;
+        for poi in &map.pois {
+            if highlight_item.is_some() && !poi.highlight_match {
+                continue;
+            }
+            if requested_map.is_none() && shown_pois >= 6 {
+                break;
+            }
+            shown_pois += 1;
+
+            let zones = if poi.loot_zones.is_empty() {
+                String::new()
+            } else {
+                format!(" [{}]", poi.loot_zones.join(", "))
+            };
+            let key = poi
+                .key_or_puzzle
+                .as_deref()
+                .map(|k| format!(" | Key/Puzzle: {k}"))
+                .unwrap_or_default();
+            let callout = poi
+                .highlight_callout
+                .as_deref()
+                .map(|c| format!(" | WIKI CALLOUT: {c}"))
+                .unwrap_or_default();
+            let active_hits = if poi.matched_items.is_empty() {
+                String::new()
+            } else {
+                let sample: Vec<&str> = poi.matched_items.iter().take(4).map(|m| m.item.name.as_str()).collect();
+                format!(" | Active goals ({}): {}", poi.matched_items.len(), sample.join(", "))
+            };
+
+            lines.push(format!(
+                "  - {} ({}, {}){}{}{}{}",
+                poi.name,
+                poi.loot_tier.to_uppercase(),
+                poi.layer,
+                zones,
+                key,
+                callout,
+                active_hits
+            ));
+        }
+
+        if shown_pois == 0 && highlight_item.is_some() {
+            lines.push("  - No matching POIs on this map.".to_owned());
+        }
+    }
+
+    Ok(tool_ok(
+        lines.join("\n"),
+        json!({
+            "maps": maps,
+            "highlight_item": highlight_item,
+            "zone_filter": zone_filter,
+            "owner_filter": owner_filter,
+            "zone_icons": catalog::zone_icons(),
         }),
     ))
 }
@@ -1628,8 +1911,8 @@ fn tool_specs() -> Vec<ToolSpec> {
         },
         ToolSpec {
             name: "get_item_details",
-            title: "Get Item Craft & Salvage Details",
-            description: "Inspect full details for a single ARC Raiders item: stash count, active goal verdict, multi-level crafting tree, Speranza recycling vs Topside salvaging outputs, reverse salvage sources, and which recipes or workshop upgrades use it.",
+            title: "Get Item Craft, Salvage & Finding Details",
+            description: "Inspect full details for a single ARC Raiders item: stash count, active goal verdict, wiki finding data (ARC enemy drops, containers, traders, wiki guide), ranked map & POI recommendations, multi-level crafting tree, Speranza recycling vs Topside salvaging outputs, reverse salvage sources, and which recipes or workshop upgrades use it.",
             read_only: true,
             destructive: false,
             idempotent: true,
@@ -1673,8 +1956,8 @@ fn tool_specs() -> Vec<ToolSpec> {
         },
         ToolSpec {
             name: "get_topside_loot_plan",
-            title: "Get Topside Loot & Craft Plan",
-            description: "Compute the full multi-level ARC Raiders topside shopping list from active goals minus current stash. Returns direct remaining needs, ready-in-stash actions (craft now / recycle in Speranza), and every topside item that helps via direct pickup, crafting chains, Speranza recycling, or Topside salvaging.",
+            title: "Get Topside Loot, Craft & Raid Map Plan",
+            description: "Compute the full multi-level ARC Raiders topside shopping list from active goals minus current stash. Returns direct remaining needs, ready-in-stash actions (craft now / recycle in Speranza), ranked raid map recommendations with High/Medium POIs, and every topside item that helps via direct pickup, crafting chains, Speranza recycling, or Topside salvaging.",
             read_only: true,
             destructive: false,
             idempotent: true,
@@ -1705,6 +1988,23 @@ fn tool_specs() -> Vec<ToolSpec> {
                     }
                 },
                 "required": ["items"]
+            }),
+        },
+        ToolSpec {
+            name: "get_map_guide",
+            title: "Get Tactical Map & POI Finding Guide",
+            description: "Return ranked ARC Raiders maps, High/Medium/Standard/Dynamic loot POIs, key/puzzle requirements, official loot zone icons, wiki finding callouts, and which active duo needed items drop at each POI. Filter optionally by map, item, loot zone, or owner.",
+            read_only: true,
+            destructive: false,
+            idempotent: true,
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "map": { "type": "string", "description": "Optional map name or slug (e.g. 'Dam Battlegrounds', 'buried-city', 'stella-montis', 'pendola-pass')." },
+                    "item": { "type": "string", "description": "Optional item name or slug to highlight matching POIs, ARC enemy drops, containers, and wiki finding callouts." },
+                    "zone": { "type": "string", "description": "Optional official loot zone filter (e.g. 'Industrial', 'Mechanical', 'Medical', 'Electrical', 'Nature', 'Exodus')." },
+                    "owner": { "type": "string", "enum": ["shared", "raider_1", "raider_2"], "description": "Optional owner filter for active duo goal overlays." }
+                }
             }),
         },
         ToolSpec {
