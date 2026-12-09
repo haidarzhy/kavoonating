@@ -141,59 +141,72 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
     }
 
     return (
-        <AppLayout title="Needs & Workshop Upgrades">
-            <div className="space-y-6">
-                {/* Section Hero */}
-                <section className="relative overflow-hidden rounded-2xl border border-[#352F42] bg-[#1A1622]">
+        <AppLayout title="Needs & Benches">
+            <div className="space-y-5">
+                {/* Framed Dossier Header */}
+                <section className="arc-frame relative overflow-hidden">
                     <img
                         src={ARC_ARTWORK.feature1}
-                        alt="ARC Raiders Workshop Banner"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+                        alt="ARC Raiders Workshop Dossier"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 grayscale contrast-125"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#130918] via-[#130918]/90 to-[#130918]/65" />
-                    <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 p-6">
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C0C0B] via-[#0C0C0B]/92 to-[#0C0C0B]/40" />
+                    <div className="arc-stripes-v pointer-events-none absolute inset-y-0 left-0 w-1.5" />
+
+                    <div className="relative z-10 flex flex-wrap items-end justify-between gap-4 p-5 pl-6 sm:p-6 sm:pl-7">
                         <div>
-                            <span className="font-mono text-[11px] uppercase tracking-widest text-[#FFBC13]">
-                                Speranza Objectives &amp; Exclusions
+                            <span className="bg-[#ECE2D0] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#0C0C0B]">
+                                OPS.02 // OBJECTIVES &amp; EXCLUSIONS
                             </span>
-                            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Needs, Workshop Upgrades &amp; Not Needed
+                            <h1 className="mt-2 font-display text-3xl font-extrabold leading-none tracking-[0.04em] uppercase text-[#F4EDE0] sm:text-4xl">
+                                NEEDS, WORKBENCHES &amp; NOT NEEDED
                             </h1>
-                            <p className="mt-1 max-w-2xl text-sm text-[#A89FB5]">
-                                Track bench upgrades, weapon builds, raid consumables, and mark items you never want
-                                highlighted topside.
+                            <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-[#969184]">
+                                TRACK ALL 8 SPERANZA STATIONS // WEAPONS // RAID GEAR // EXCLUSION LIST
                             </p>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs text-[#A89FB5]">Track Upgrades For:</span>
+
+                        <div className="flex items-center gap-2 border border-[#3E3D35] bg-[#0C0C0B] px-3 py-1.5">
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#969184]">
+                                BENCH OWNER:
+                            </span>
                             <select
                                 value={goalOwner}
                                 onChange={(event) => setGoalOwner(event.target.value as OwnerKey)}
-                                className="rounded-lg border border-[#352F42] bg-[#130918] px-3 py-1.5 font-mono text-xs text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="bg-transparent font-mono text-xs font-bold uppercase text-[#FFBC13] focus:outline-none"
                             >
-                                <option value="shared">Shared Squad</option>
-                                <option value="raider_1">{squadSettings?.raider_one_name ?? 'Raider 1'}</option>
-                                <option value="raider_2">{squadSettings?.raider_two_name ?? 'Raider 2'}</option>
+                                <option value="shared" className="bg-[#121210] text-[#F4EDE0]">
+                                    SHARED SQUAD
+                                </option>
+                                <option value="raider_1" className="bg-[#121210] text-[#F4EDE0]">
+                                    {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                </option>
+                                <option value="raider_2" className="bg-[#121210] text-[#F4EDE0]">
+                                    {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                </option>
                             </select>
                         </div>
                     </div>
                 </section>
 
-                {/* Workshop Upgrades Grid */}
-                <section className="tactical-panel rounded-2xl p-5">
-                    <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-                        <div>
-                            <h2 className="font-display text-xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Workshop Stations ({stationGroups.length})
+                {/* SEC.01 // Workshop Stations Grid */}
+                <section className="arc-frame">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                            <span className="h-2.5 w-2.5 bg-[#FFBC13]" />
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                SEC.01 //
+                            </span>
+                            <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                WORKSHOP STATIONS ({stationGroups.length})
                             </h2>
-                            <p className="mt-0.5 text-sm text-[#A89FB5]">
-                                Select any bench level to inspect required materials against your stash and track it in
-                                one click.
-                            </p>
                         </div>
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#6E6A60]">
+                            [•] TRACKED // [✓] COMPLETED
+                        </span>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid divide-y divide-[#2F2E28] md:grid-cols-2 md:divide-x">
                         {stationGroups.map((group) => {
                             const defaultUpgrade =
                                 group.levels.find((u) => u.tracked_goal_id !== null && !u.completed) ??
@@ -211,10 +224,7 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                 current.requirements.every((req) => req.remaining_qty <= 0);
 
                             return (
-                                <div
-                                    key={group.station}
-                                    className="flex flex-col rounded-xl border border-[#352F42] bg-[#17161B] p-4"
-                                >
+                                <div key={group.station} className="flex flex-col bg-[#181815] p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex items-center gap-3">
                                             <ItemIcon
@@ -224,10 +234,10 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                 size="md"
                                             />
                                             <div>
-                                                <h3 className="font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
+                                                <h3 className="font-display text-xl font-extrabold leading-none tracking-[0.04em] uppercase text-[#F4EDE0]">
                                                     {group.station}
                                                 </h3>
-                                                <div className="mt-1 flex flex-wrap gap-1">
+                                                <div className="mt-1.5 flex flex-wrap gap-1">
                                                     {group.levels.map((lvl) => {
                                                         const isSelected = lvl.level === current.level;
                                                         const isTracked =
@@ -242,18 +252,18 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                                         [group.station]: lvl.level,
                                                                     }))
                                                                 }
-                                                                className={`rounded border px-2 py-0.5 font-mono text-[11px] transition ${
+                                                                className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase transition ${
                                                                     isSelected
-                                                                        ? 'border-[#FFBC13] bg-[#FFBC13]/20 font-bold text-[#FFD866]'
+                                                                        ? 'border-[#FFBC13] bg-[#FFBC13] text-[#0C0C0B]'
                                                                         : lvl.completed
-                                                                          ? 'border-[#26BF57]/40 bg-[#26BF57]/12 text-[#5EE089]'
+                                                                          ? 'border-[#26BF57] bg-[#26BF57]/15 text-[#26BF57]'
                                                                           : isTracked
-                                                                            ? 'border-[#00A9F2]/45 bg-[#00A9F2]/15 text-[#5CD0FF]'
-                                                                            : 'border-[#352F42] bg-[#1E1B24] text-[#A89FB5] hover:text-[#ECE2D0]'
+                                                                            ? 'border-[#00A9E0] bg-[#00A9E0]/15 text-[#00A9E0]'
+                                                                            : 'border-[#3E3D35] bg-[#121210] text-[#969184] hover:text-[#F4EDE0]'
                                                                 }`}
                                                             >
-                                                                Lv {lvl.level}
-                                                                {lvl.completed ? ' ✓' : isTracked ? ' •' : ''}
+                                                                LV{lvl.level}
+                                                                {lvl.completed ? '✓' : isTracked ? '•' : ''}
                                                             </button>
                                                         );
                                                     })}
@@ -266,9 +276,9 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                 <button
                                                     type="button"
                                                     onClick={() => trackUpgrade(current.id)}
-                                                    className="rounded-lg bg-[#FFBC13] px-3 py-1.5 font-mono text-xs font-bold uppercase text-[#130918] transition hover:bg-[#FFD15C]"
+                                                    className="arc-chamfer-sm bg-[#FFBC13] px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0]"
                                                 >
-                                                    Track Lv {current.level}
+                                                    TRACK LV{current.level}
                                                 </button>
                                             ) : (
                                                 <>
@@ -280,36 +290,34 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                                 !current.completed,
                                                             )
                                                         }
-                                                        className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
+                                                        className={`border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
                                                             current.completed
-                                                                ? 'border-[#FFBC13]/45 bg-[#FFBC13]/12 text-[#FFD15C]'
-                                                                : 'border-[#26BF57]/50 bg-[#26BF57]/15 text-[#5EE089] hover:bg-[#26BF57]/25'
+                                                                ? 'border-[#FFBC13] bg-[#121210] text-[#FFBC13]'
+                                                                : 'border-[#26BF57] bg-[#26BF57] text-[#0C0C0B] hover:bg-[#F4EDE0] hover:border-[#F4EDE0]'
                                                         }`}
                                                     >
-                                                        {current.completed ? 'Reopen' : 'Complete'}
+                                                        {current.completed ? 'REOPEN' : 'COMPLETE'}
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => deleteGoal(current.tracked_goal_id!)}
-                                                        className="rounded-lg border border-[#352F42] bg-[#262230] px-2.5 py-1.5 font-mono text-xs text-[#A89FB5] transition hover:border-[#E53935]/50 hover:text-[#FF8A80]"
+                                                        className="border border-[#3E3D35] bg-[#121210] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#969184] transition hover:border-[#E62E2D] hover:text-[#E62E2D]"
                                                     >
-                                                        Remove
+                                                        DEL
                                                     </button>
                                                 </>
                                             )}
                                         </div>
                                     </div>
 
-                                    <div className="mt-3.5 space-y-2">
+                                    <div className="mt-3 divide-y divide-[#25241F] border border-[#2F2E28] bg-[#121210]">
                                         {current.requirements.map((req) => {
                                             const done = req.remaining_qty <= 0;
                                             return (
                                                 <div
                                                     key={req.item.slug}
-                                                    className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
-                                                        done
-                                                            ? 'border-[#26BF57]/30 bg-[#26BF57]/8'
-                                                            : 'border-[#2B2636] bg-[#130918]/75'
+                                                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 ${
+                                                        done ? 'bg-[#26BF57]/10' : ''
                                                     }`}
                                                 >
                                                     <Link
@@ -322,16 +330,17 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                             rarity={req.item.rarity}
                                                             size="xs"
                                                         />
-                                                        <span className="truncate text-xs font-medium text-[#ECE2D0]">
+                                                        <span className="truncate text-xs font-semibold text-[#F4EDE0]">
                                                             {req.item.name}
                                                         </span>
                                                     </Link>
                                                     <span
-                                                        className={`shrink-0 font-mono text-xs ${
-                                                            done ? 'font-semibold text-[#5EE089]' : 'text-[#FFD15C]'
+                                                        className={`shrink-0 font-mono text-xs font-bold tabular-nums ${
+                                                            done ? 'text-[#26BF57]' : 'text-[#FFBC13]'
                                                         }`}
                                                     >
-                                                        {req.have_qty} / {req.needed_qty}
+                                                        {String(req.have_qty).padStart(2, '0')}/
+                                                        {String(req.needed_qty).padStart(2, '0')}
                                                     </span>
                                                 </div>
                                             );
@@ -339,8 +348,8 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                     </div>
 
                                     {allRequirementsMet && !current.completed && (
-                                        <div className="mt-2.5 rounded-lg border border-[#26BF57]/40 bg-[#26BF57]/12 px-3 py-1.5 font-mono text-[11px] text-[#5EE089]">
-                                            All materials in stash — ready to upgrade!
+                                        <div className="mt-2 bg-[#26BF57] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C0C0B]">
+                                            ALL MATERIALS IN STASH — READY TO UPGRADE
                                         </div>
                                     )}
                                 </div>
@@ -349,20 +358,22 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                     </div>
                 </section>
 
-                {/* Add Item / Arms / Play / Quest Goal Form */}
-                <section className="tactical-panel rounded-2xl p-5">
-                    <h2 className="font-display text-xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                        Add Item, Weapon, Play, or Quest Goal
-                    </h2>
-                    <p className="mt-0.5 text-sm text-[#A89FB5]">
-                        Track any weapon tier (e.g. Ferro IV, Anvil), refined material, mod, or quest item. The solver
-                        automatically expands crafting recipes and topside salvage sources.
-                    </p>
+                {/* SEC.02 // Add Item / Weapon / Play / Quest Goal */}
+                <section className="arc-frame">
+                    <div className="flex items-center gap-2.5 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                        <span className="h-2.5 w-2.5 bg-[#00A9E0]" />
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                            SEC.02 //
+                        </span>
+                        <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                            ADD ITEM, WEAPON, PLAY, OR QUEST GOAL
+                        </h2>
+                    </div>
 
-                    <form onSubmit={submitItemGoal} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                    <form onSubmit={submitItemGoal} className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12">
                         <div className="sm:col-span-2 lg:col-span-4">
-                            <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                Target Item or Weapon
+                            <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#969184]">
+                                TARGET ITEM / WEAPON
                             </label>
                             <ItemPicker
                                 selected={selectedGoalItem}
@@ -381,24 +392,24 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                         </div>
 
                         <div className="lg:col-span-2">
-                            <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                Category
+                            <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#969184]">
+                                CATEGORY
                             </label>
                             <select
                                 value={goalForm.data.category}
                                 onChange={(event) => goalForm.setData('category', event.target.value as GoalCategory)}
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2.5 text-sm text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="upgrade">Upgrade</option>
-                                <option value="arms">Arms / Weapons</option>
-                                <option value="play">Normal Play</option>
-                                <option value="quest">Quest</option>
+                                <option value="upgrade">UPGRADE</option>
+                                <option value="arms">ARMS / WEAPONS</option>
+                                <option value="play">NORMAL PLAY</option>
+                                <option value="quest">QUEST</option>
                             </select>
                         </div>
 
                         <div className="lg:col-span-1">
-                            <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                Qty
+                            <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#969184]">
+                                QTY
                             </label>
                             <input
                                 type="number"
@@ -408,37 +419,41 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                 onChange={(event) =>
                                     goalForm.setData('quantity', Math.max(1, Number(event.target.value) || 1))
                                 }
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2.5 font-mono text-sm text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs text-[#F4EDE0] tabular-nums focus:border-[#FFBC13] focus:outline-none"
                             />
                         </div>
 
                         <div className="lg:col-span-2">
-                            <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                Priority
+                            <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#969184]">
+                                PRIORITY
                             </label>
                             <select
                                 value={goalForm.data.priority}
                                 onChange={(event) => goalForm.setData('priority', event.target.value as GoalPriority)}
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2.5 text-sm text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="high">High</option>
-                                <option value="normal">Normal</option>
-                                <option value="low">Low</option>
+                                <option value="high">HIGH</option>
+                                <option value="normal">NORMAL</option>
+                                <option value="low">LOW</option>
                             </select>
                         </div>
 
                         <div className="lg:col-span-3">
-                            <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                Owner
+                            <label className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider text-[#969184]">
+                                OWNER
                             </label>
                             <select
                                 value={goalForm.data.owner}
                                 onChange={(event) => goalForm.setData('owner', event.target.value as OwnerKey)}
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2.5 text-sm text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="shared">Shared Squad</option>
-                                <option value="raider_1">{squadSettings?.raider_one_name ?? 'Raider 1'}</option>
-                                <option value="raider_2">{squadSettings?.raider_two_name ?? 'Raider 2'}</option>
+                                <option value="shared">SHARED SQUAD</option>
+                                <option value="raider_1">
+                                    {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                </option>
+                                <option value="raider_2">
+                                    {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                </option>
                             </select>
                         </div>
 
@@ -447,8 +462,8 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                 type="text"
                                 value={goalForm.data.notes}
                                 onChange={(event) => goalForm.setData('notes', event.target.value)}
-                                placeholder="Optional notes (e.g. 'For Queen boss loadout' or 'Need before next expedition')"
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3.5 py-2 text-sm text-[#ECE2D0] placeholder:text-[#A89FB5]/55 focus:border-[#FFBC13] focus:outline-none"
+                                placeholder="OPTIONAL NOTES (E.G. QUEEN BOSS LOADOUT)..."
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-3 py-2 font-mono text-xs text-[#F4EDE0] placeholder:text-[#6E6A60] focus:border-[#FFBC13] focus:outline-none"
                             />
                         </div>
 
@@ -456,43 +471,49 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                             <button
                                 type="submit"
                                 disabled={goalForm.processing || !goalForm.data.item_slug}
-                                className="w-full rounded-lg bg-[#FFBC13] px-4 py-2 font-display text-sm font-bold tracking-wider uppercase text-[#130918] transition hover:bg-[#FFD15C] disabled:cursor-not-allowed disabled:opacity-45"
+                                className="arc-chamfer-sm w-full bg-[#FFBC13] px-4 py-2 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0] disabled:cursor-not-allowed disabled:opacity-45"
                             >
-                                {goalForm.processing ? 'Adding...' : '+ Add Goal'}
+                                {goalForm.processing ? 'LOGGING...' : '+ ADD OBJECTIVE'}
                             </button>
                         </div>
                     </form>
                 </section>
 
-                {/* Active & Completed Goals List */}
-                <section className="tactical-panel rounded-2xl p-5">
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="font-display text-xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                            Tracked Goals ({activeGoals.length} active)
-                        </h2>
+                {/* SEC.03 // Tracked Goals List */}
+                <section className="arc-frame">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                            <span className="h-2.5 w-2.5 bg-[#26BF57]" />
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                SEC.03 //
+                            </span>
+                            <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                TRACKED OBJECTIVES ({activeGoals.length} ACTIVE)
+                            </h2>
+                        </div>
                         {completedGoals.length > 0 && (
                             <button
                                 type="button"
                                 onClick={() => setShowCompleted((prev) => !prev)}
-                                className="rounded-lg border border-[#352F42] bg-[#17161B] px-3 py-1 font-mono text-xs text-[#A89FB5] transition hover:border-[#FFBC13]/50 hover:text-[#ECE2D0]"
+                                className="border border-[#3E3D35] bg-[#181815] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#969184] transition hover:border-[#ECE2D0] hover:text-[#F4EDE0]"
                             >
                                 {showCompleted
-                                    ? `Hide Completed (${completedGoals.length})`
-                                    : `Show Completed (${completedGoals.length})`}
+                                    ? `HIDE COMPLETED [${completedGoals.length}]`
+                                    : `SHOW COMPLETED [${completedGoals.length}]`}
                             </button>
                         )}
                     </div>
 
                     {activeGoals.length === 0 && !showCompleted ? (
-                        <div className="rounded-xl border border-dashed border-[#352F42] p-6 text-center text-sm text-[#A89FB5]">
-                            No active goals yet. Track a workshop station above or pick an item/weapon!
+                        <div className="p-6 text-center font-mono text-xs uppercase tracking-wider text-[#969184]">
+                            NO ACTIVE OBJECTIVES. TRACK A BENCH ABOVE OR PICK AN ITEM.
                         </div>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="divide-y divide-[#2F2E28]">
                             {[...activeGoals, ...(showCompleted ? completedGoals : [])].map((goal) => {
                                 const isUpgrade = goal.goal_type === 'upgrade' && goal.workshop_upgrade !== null;
                                 const title = isUpgrade
-                                    ? `${goal.workshop_upgrade!.station} Lv ${goal.workshop_upgrade!.level}`
+                                    ? `${goal.workshop_upgrade!.station} LV ${goal.workshop_upgrade!.level}`
                                     : (goal.item?.name ?? 'Unknown Goal');
                                 const expanded = expandedGoalIds[goal.id] ?? false;
                                 const draftQty = editingQty[goal.id] ?? String(goal.quantity);
@@ -500,11 +521,7 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                 return (
                                     <div
                                         key={goal.id}
-                                        className={`rounded-xl border p-4 ${
-                                            goal.completed
-                                                ? 'border-[#26BF57]/35 bg-[#17161B]/60 opacity-75'
-                                                : 'border-[#352F42] bg-[#17161B]'
-                                        }`}
+                                        className={`p-3.5 ${goal.completed ? 'bg-[#121210] opacity-70' : 'bg-[#181815]'}`}
                                     >
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <div className="flex min-w-0 items-center gap-3">
@@ -520,16 +537,16 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                     isWeapon={goal.item?.is_weapon}
                                                 />
                                                 <div className="min-w-0">
-                                                    <div className="flex flex-wrap items-center gap-2">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
                                                         {goal.item ? (
                                                             <Link
                                                                 href={`/items/${goal.item.slug}`}
-                                                                className="text-base font-bold text-[#ECE2D0] hover:text-[#FFBC13] hover:underline"
+                                                                className="font-display text-lg font-bold tracking-wide uppercase text-[#F4EDE0] hover:text-[#FFBC13] hover:underline"
                                                             >
                                                                 {title}
                                                             </Link>
                                                         ) : (
-                                                            <span className="text-base font-bold text-[#ECE2D0]">
+                                                            <span className="font-display text-lg font-bold tracking-wide uppercase text-[#F4EDE0]">
                                                                 {title}
                                                             </span>
                                                         )}
@@ -538,26 +555,28 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                         <PriorityBadge priority={goal.priority} />
                                                         <OwnerBadge owner={goal.owner} settings={squadSettings} />
                                                         {goal.completed && (
-                                                            <span className="rounded border border-[#26BF57]/45 bg-[#26BF57]/15 px-2 py-0.5 font-mono text-[10px] uppercase text-[#5EE089]">
-                                                                Completed
+                                                            <span className="bg-[#26BF57] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#0C0C0B]">
+                                                                DONE
                                                             </span>
                                                         )}
                                                     </div>
                                                     {goal.notes && (
-                                                        <p className="mt-1 text-xs text-[#A89FB5]">{goal.notes}</p>
+                                                        <p className="mt-0.5 font-mono text-[11px] text-[#969184]">
+                                                            {goal.notes}
+                                                        </p>
                                                     )}
                                                 </div>
                                             </div>
 
-                                            <div className="flex flex-wrap items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-1.5">
                                                 {!isUpgrade && (
-                                                    <div className="flex items-center gap-1 rounded-lg border border-[#352F42] bg-[#130918] p-1">
+                                                    <div className="flex items-center border border-[#3E3D35] bg-[#0C0C0B]">
                                                         <button
                                                             type="button"
                                                             onClick={() =>
                                                                 updateGoalQty(goal.id, Math.max(1, goal.quantity - 1))
                                                             }
-                                                            className="h-6 w-6 rounded bg-[#262230] font-mono text-xs text-[#ECE2D0] hover:bg-[#352F42]"
+                                                            className="px-2 py-1 font-mono text-xs font-bold text-[#F4EDE0] hover:bg-[#1F1F1B]"
                                                         >
                                                             −
                                                         </button>
@@ -577,12 +596,12 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                                     updateGoalQty(goal.id, parsed);
                                                                 }
                                                             }}
-                                                            className="w-12 bg-transparent text-center font-mono text-xs text-[#ECE2D0] focus:outline-none"
+                                                            className="w-11 bg-transparent text-center font-mono text-xs font-bold text-[#FFBC13] tabular-nums focus:outline-none"
                                                         />
                                                         <button
                                                             type="button"
                                                             onClick={() => updateGoalQty(goal.id, goal.quantity + 1)}
-                                                            className="h-6 w-6 rounded bg-[#262230] font-mono text-xs text-[#ECE2D0] hover:bg-[#352F42]"
+                                                            className="px-2 py-1 font-mono text-xs font-bold text-[#F4EDE0] hover:bg-[#1F1F1B]"
                                                         >
                                                             +
                                                         </button>
@@ -592,26 +611,26 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                 <button
                                                     type="button"
                                                     onClick={() => toggleGoalCompleted(goal.id, !goal.completed)}
-                                                    className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition ${
+                                                    className={`border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
                                                         goal.completed
-                                                            ? 'border-[#FFBC13]/40 bg-[#FFBC13]/12 text-[#FFD15C]'
-                                                            : 'border-[#26BF57]/45 bg-[#26BF57]/15 text-[#5EE089] hover:bg-[#26BF57]/25'
+                                                            ? 'border-[#FFBC13] bg-[#121210] text-[#FFBC13]'
+                                                            : 'border-[#26BF57] bg-[#26BF57] text-[#0C0C0B] hover:border-[#F4EDE0] hover:bg-[#F4EDE0]'
                                                     }`}
                                                 >
-                                                    {goal.completed ? 'Reopen' : 'Mark Done'}
+                                                    {goal.completed ? 'REOPEN' : 'DONE'}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => deleteGoal(goal.id)}
-                                                    className="rounded-lg border border-[#352F42] bg-[#262230] px-2.5 py-1.5 font-mono text-xs text-[#A89FB5] transition hover:border-[#E53935]/50 hover:text-[#FF8A80]"
+                                                    className="border border-[#3E3D35] bg-[#121210] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#969184] transition hover:border-[#E62E2D] hover:text-[#E62E2D]"
                                                 >
-                                                    Delete
+                                                    DEL
                                                 </button>
                                             </div>
                                         </div>
 
                                         {goal.requirements_progress.length > 0 && (
-                                            <div className="mt-3 border-t border-[#282334] pt-2.5">
+                                            <div className="mt-2.5 border-t border-[#262520] pt-2">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -620,18 +639,18 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                             [goal.id]: !expanded,
                                                         }))
                                                     }
-                                                    className="font-mono text-xs text-[#FFBC13] hover:underline"
+                                                    className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFBC13] hover:underline"
                                                 >
-                                                    {expanded ? '▾ Hide' : '▸ Show'} Requirements Progress (
+                                                    {expanded ? '[-]' : '[+]'} REQUIREMENTS (
                                                     {goal.requirements_progress.length})
                                                 </button>
                                                 {expanded && (
-                                                    <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                                    <div className="mt-2 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                                                         {goal.requirements_progress.map((req) => (
                                                             <Link
                                                                 key={req.item.slug}
                                                                 href={`/items/${req.item.slug}`}
-                                                                className="flex items-center justify-between gap-2 rounded-lg border border-[#2D283A] bg-[#130918] px-3 py-2 hover:border-[#FFBC13]/40"
+                                                                className="flex items-center justify-between gap-2 border border-[#2F2E28] bg-[#121210] px-2.5 py-1.5 hover:border-[#FFBC13]"
                                                             >
                                                                 <div className="flex min-w-0 items-center gap-2">
                                                                     <ItemIcon
@@ -640,18 +659,19 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                                                                         rarity={req.item.rarity}
                                                                         size="xs"
                                                                     />
-                                                                    <span className="truncate text-xs text-[#ECE2D0]">
+                                                                    <span className="truncate text-xs font-medium text-[#F4EDE0]">
                                                                         {req.item.name}
                                                                     </span>
                                                                 </div>
                                                                 <span
-                                                                    className={`font-mono text-xs ${
+                                                                    className={`font-mono text-xs font-bold tabular-nums ${
                                                                         req.remaining_qty <= 0
-                                                                            ? 'text-[#5EE089]'
-                                                                            : 'text-[#FFD15C]'
+                                                                            ? 'text-[#26BF57]'
+                                                                            : 'text-[#FFBC13]'
                                                                     }`}
                                                                 >
-                                                                    {req.have_qty}/{req.needed_qty}
+                                                                    {String(req.have_qty).padStart(2, '0')}/
+                                                                    {String(req.needed_qty).padStart(2, '0')}
                                                                 </span>
                                                             </Link>
                                                         ))}
@@ -666,94 +686,99 @@ export default function Needs({ goals, upgrades, excluded }: NeedsProps) {
                     )}
                 </section>
 
-                {/* Excluded / Not Needed Items Section */}
-                <section className="tactical-panel rounded-2xl p-5">
-                    <div className="mb-4">
-                        <div className="flex items-center gap-2">
-                            <span className="h-2 w-2 rounded-full bg-[#E53935]" />
-                            <h2 className="font-display text-xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Not Needed / Excluded Items ({excluded.length})
+                {/* SEC.04 // Not Needed / Excluded Register */}
+                <section className="arc-frame border-[#E62E2D]/40">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                            <span className="h-2.5 w-2.5 bg-[#E62E2D]" />
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                SEC.04 //
+                            </span>
+                            <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                NOT NEEDED / EXCLUDED REGISTER ({excluded.length})
                             </h2>
                         </div>
-                        <p className="mt-0.5 text-sm text-[#A89FB5]">
-                            Excluded items are automatically skipped by the Topside Shopping List and flagged{' '}
-                            <span className="font-mono text-xs text-[#FF8A80]">EXCLUDED</span> in Instant Raid Checks
-                            and MCP queries.
-                        </p>
+                        <span className="font-mono text-[10px] uppercase text-[#E62E2D]">
+                            SKIPPED BY TOPSIDE PLANNER &amp; MCP
+                        </span>
                     </div>
 
-                    <form onSubmit={submitExclude} className="grid gap-3 md:grid-cols-12">
-                        <div className="md:col-span-5">
-                            <ItemPicker
-                                selected={selectedExcludeItem}
-                                placeholder="Search item to mark as Not Needed..."
-                                onSelect={(item) => {
-                                    setSelectedExcludeItem(item);
-                                    excludeForm.setData('item_slug', item.slug);
-                                }}
-                                onClear={() => {
-                                    setSelectedExcludeItem(null);
-                                    excludeForm.setData('item_slug', '');
-                                }}
-                            />
-                        </div>
-                        <div className="md:col-span-5">
-                            <input
-                                type="text"
-                                value={excludeForm.data.reason}
-                                onChange={(event) => excludeForm.setData('reason', event.target.value)}
-                                placeholder="Optional reason (e.g. 'Already drowning in these' or 'Too heavy')"
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3.5 py-2.5 text-sm text-[#ECE2D0] placeholder:text-[#A89FB5]/55 focus:border-[#E53935] focus:outline-none"
-                            />
-                        </div>
-                        <div className="md:col-span-2">
-                            <button
-                                type="submit"
-                                disabled={excludeForm.processing || !excludeForm.data.item_slug}
-                                className="w-full rounded-lg border border-[#E53935]/55 bg-[#E53935]/20 px-4 py-2.5 font-display text-sm font-bold tracking-wider uppercase text-[#FF8A80] transition hover:bg-[#E53935]/30 disabled:opacity-45"
-                            >
-                                Exclude Item
-                            </button>
-                        </div>
-                    </form>
-
-                    {excluded.length > 0 && (
-                        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                            {excluded.map((entry) => (
-                                <div
-                                    key={entry.id}
-                                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E53935]/30 bg-[#17161B] p-3"
+                    <div className="p-4">
+                        <form onSubmit={submitExclude} className="grid gap-2.5 md:grid-cols-12">
+                            <div className="md:col-span-5">
+                                <ItemPicker
+                                    selected={selectedExcludeItem}
+                                    placeholder="SEARCH ITEM TO EXCLUDE..."
+                                    onSelect={(item) => {
+                                        setSelectedExcludeItem(item);
+                                        excludeForm.setData('item_slug', item.slug);
+                                    }}
+                                    onClear={() => {
+                                        setSelectedExcludeItem(null);
+                                        excludeForm.setData('item_slug', '');
+                                    }}
+                                />
+                            </div>
+                            <div className="md:col-span-5">
+                                <input
+                                    type="text"
+                                    value={excludeForm.data.reason}
+                                    onChange={(event) => excludeForm.setData('reason', event.target.value)}
+                                    placeholder="OPTIONAL REASON (E.G. TOO HEAVY / ALREADY STACKED)..."
+                                    className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-3 py-2 font-mono text-xs text-[#F4EDE0] placeholder:text-[#6E6A60] focus:border-[#E62E2D] focus:outline-none"
+                                />
+                            </div>
+                            <div className="md:col-span-2">
+                                <button
+                                    type="submit"
+                                    disabled={excludeForm.processing || !excludeForm.data.item_slug}
+                                    className="w-full border border-[#E62E2D] bg-[#E62E2D] px-3 py-2 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0] hover:border-[#F4EDE0] disabled:opacity-45"
                                 >
-                                    <div className="flex min-w-0 items-center gap-2.5">
-                                        <ItemIcon
-                                            src={entry.item.image_url}
-                                            alt={entry.item.name}
-                                            rarity={entry.item.rarity}
-                                            size="sm"
-                                        />
-                                        <div className="min-w-0">
-                                            <Link
-                                                href={`/items/${entry.item.slug}`}
-                                                className="block truncate text-sm font-semibold text-[#ECE2D0] hover:text-[#FFBC13]"
-                                            >
-                                                {entry.item.name}
-                                            </Link>
-                                            {entry.reason && (
-                                                <p className="truncate text-xs text-[#A89FB5]">{entry.reason}</p>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => removeExcluded(entry.id)}
-                                        className="shrink-0 rounded-lg border border-[#352F42] bg-[#262230] px-2.5 py-1 font-mono text-xs text-[#A89FB5] transition hover:border-[#FFBC13] hover:text-[#ECE2D0]"
+                                    EXCLUDE
+                                </button>
+                            </div>
+                        </form>
+
+                        {excluded.length > 0 && (
+                            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                {excluded.map((entry) => (
+                                    <div
+                                        key={entry.id}
+                                        className="flex items-center justify-between gap-3 border border-[#E62E2D]/45 bg-[#121210] p-2.5"
                                     >
-                                        Restore
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                                        <div className="flex min-w-0 items-center gap-2.5">
+                                            <ItemIcon
+                                                src={entry.item.image_url}
+                                                alt={entry.item.name}
+                                                rarity={entry.item.rarity}
+                                                size="sm"
+                                            />
+                                            <div className="min-w-0">
+                                                <Link
+                                                    href={`/items/${entry.item.slug}`}
+                                                    className="block truncate text-sm font-bold text-[#F4EDE0] hover:text-[#FFBC13]"
+                                                >
+                                                    {entry.item.name}
+                                                </Link>
+                                                {entry.reason && (
+                                                    <p className="truncate font-mono text-[10px] text-[#969184]">
+                                                        {entry.reason}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => removeExcluded(entry.id)}
+                                            className="shrink-0 border border-[#3E3D35] bg-[#181815] px-2 py-1 font-mono text-[10px] font-bold uppercase text-[#ECE2D0] transition hover:border-[#FFBC13] hover:text-[#FFBC13]"
+                                        >
+                                            RESTORE
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </section>
             </div>
         </AppLayout>

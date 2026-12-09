@@ -5,19 +5,19 @@ import type { LootPath, LootPathStep } from '@/types/arc';
 function stepBadgeMeta(step: LootPathStep): { label: string; classes: string } {
     if (step.kind === 'recycle') {
         return {
-            label: 'Recycle · Speranza',
-            classes: 'border-[#00A9F2]/45 bg-[#00A9F2]/15 text-[#5CD0FF]',
+            label: 'RECYCLE · SPERANZA',
+            classes: 'bg-[#00A9E0] text-[#0C0C0B] border-[#00A9E0]',
         };
     }
     if (step.kind === 'salvage') {
         return {
-            label: 'Salvage · Topside',
-            classes: 'border-[#26BF57]/45 bg-[#26BF57]/15 text-[#5EE089]',
+            label: 'SALVAGE · TOPSIDE',
+            classes: 'bg-[#F37021] text-[#0C0C0B] border-[#F37021]',
         };
     }
     return {
-        label: step.station ? `Craft · ${step.station}` : 'Craft',
-        classes: 'border-[#CC3099]/45 bg-[#CC3099]/18 text-[#F58CD0]',
+        label: step.station ? `CRAFT · ${step.station.toUpperCase()}` : 'CRAFT',
+        classes: 'bg-[#26BF57] text-[#0C0C0B] border-[#26BF57]',
     };
 }
 
@@ -29,27 +29,23 @@ export function LootPathList({ paths, maxVisible = 6 }: { paths: LootPath[]; max
     const visiblePaths = paths.slice(0, maxVisible);
 
     return (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
             {visiblePaths.map((path, pathIdx) => (
-                <div
-                    key={`${path.target_slug}-${pathIdx}`}
-                    className="rounded-xl border border-[#352F42] bg-[#16131D] p-3"
-                >
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-[10px] uppercase tracking-wider text-[#A89FB5]">
-                                {path.hop_count === 0 ? 'Direct Target' : `${path.hop_count}-Hop Chain`}
+                <div key={`${path.target_slug}-${pathIdx}`} className="border border-[#2F2E28] bg-[#121210] p-3">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#25241F] pb-2">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
+                            <span className="bg-[#1F1F1B] px-1.5 py-0.5 text-[#969184]">
+                                {path.hop_count === 0 ? 'DIRECT' : `${path.hop_count}-HOP`}
                             </span>
-                            <span className="text-[#352F42]">•</span>
                             <Link
                                 href={`/items/${path.target_slug}`}
-                                className="text-xs font-semibold text-[#FFBC13] hover:underline"
+                                className="font-bold text-[#FFBC13] hover:underline"
                             >
-                                Target: {path.target_name}
+                                TARGET: {path.target_name}
                             </Link>
                             {path.net_yield_per_source > 0 && (
-                                <span className="rounded bg-[#262230] px-1.5 py-0.5 font-mono text-[10px] text-[#ECE2D0]/85">
-                                    yield{' '}
+                                <span className="text-[#969184] tabular-nums">
+                                    YIELD{' '}
                                     {path.net_yield_per_source >= 1
                                         ? path.net_yield_per_source.toFixed(1).replace(/\.0$/, '')
                                         : path.net_yield_per_source.toFixed(2)}
@@ -62,7 +58,7 @@ export function LootPathList({ paths, maxVisible = 6 }: { paths: LootPath[]; max
                                 {path.goal_labels.slice(0, 3).map((label) => (
                                     <span
                                         key={label}
-                                        className="rounded border border-[#FFBC13]/30 bg-[#FFBC13]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#FFD15C]"
+                                        className="border border-[#3E3D35] bg-[#181815] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#ECE2D0]"
                                     >
                                         {label}
                                     </span>
@@ -72,51 +68,51 @@ export function LootPathList({ paths, maxVisible = 6 }: { paths: LootPath[]; max
                     </div>
 
                     {path.steps.length === 0 ? (
-                        <p className="text-xs text-[#A89FB5]">{path.summary}</p>
+                        <p className="font-mono text-xs text-[#969184]">{path.summary}</p>
                     ) : (
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                             {path.steps.map((step, stepIdx) => {
                                 const badge = stepBadgeMeta(step);
                                 return (
                                     <div
                                         key={`${step.from_slug}-${step.to_slug}-${stepIdx}`}
-                                        className="flex flex-wrap items-center gap-2"
+                                        className="flex flex-wrap items-center gap-1.5"
                                     >
                                         {stepIdx === 0 && (
                                             <Link
                                                 href={`/items/${step.from_slug}`}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#352F42] bg-[#1E1B24] px-2 py-1 text-xs transition hover:border-[#FFBC13]/50"
+                                                className="inline-flex items-center gap-1.5 border border-[#2F2E28] bg-[#181815] px-2 py-1 text-xs transition hover:border-[#FFBC13]"
                                             >
                                                 <ItemIcon src={step.from_image_url} alt={step.from_name} size="xs" />
-                                                <span className="font-medium text-[#ECE2D0]">{step.from_name}</span>
-                                                <span className="font-mono text-[11px] text-[#A89FB5]">
+                                                <span className="font-semibold text-[#F4EDE0]">{step.from_name}</span>
+                                                <span className="font-mono text-[11px] text-[#969184] tabular-nums">
                                                     ×{step.input_qty}
                                                 </span>
                                             </Link>
                                         )}
 
                                         <div className="flex items-center gap-1">
-                                            <span className="font-mono text-xs text-[#A89FB5]">→</span>
+                                            <span className="font-mono text-xs text-[#6E6A60]">→</span>
                                             <span
-                                                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${badge.classes}`}
+                                                className={`inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide ${badge.classes}`}
                                             >
                                                 {badge.label}
                                                 {step.require_blueprint && (
-                                                    <span className="rounded bg-[#FFBC13]/25 px-1 text-[9px] text-[#FFD15C]">
+                                                    <span className="bg-[#0C0C0B] px-1 text-[9px] text-[#FFBC13]">
                                                         BP
                                                     </span>
                                                 )}
                                             </span>
-                                            <span className="font-mono text-xs text-[#A89FB5]">→</span>
+                                            <span className="font-mono text-xs text-[#6E6A60]">→</span>
                                         </div>
 
                                         <Link
                                             href={`/items/${step.to_slug}`}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#352F42] bg-[#1E1B24] px-2 py-1 text-xs transition hover:border-[#FFBC13]/50"
+                                            className="inline-flex items-center gap-1.5 border border-[#2F2E28] bg-[#181815] px-2 py-1 text-xs transition hover:border-[#FFBC13]"
                                         >
                                             <ItemIcon src={step.to_image_url} alt={step.to_name} size="xs" />
-                                            <span className="font-medium text-[#ECE2D0]">{step.to_name}</span>
-                                            <span className="font-mono text-[11px] text-[#FFBC13]">
+                                            <span className="font-semibold text-[#F4EDE0]">{step.to_name}</span>
+                                            <span className="font-mono text-[11px] font-bold text-[#FFBC13] tabular-nums">
                                                 ×{step.output_qty}
                                             </span>
                                         </Link>
@@ -128,9 +124,9 @@ export function LootPathList({ paths, maxVisible = 6 }: { paths: LootPath[]; max
                 </div>
             ))}
             {paths.length > maxVisible && (
-                <p className="font-mono text-[11px] text-[#A89FB5]">
-                    + {paths.length - maxVisible} more path{paths.length - maxVisible === 1 ? '' : 's'} available on
-                    item detail page.
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[#969184]">
+                    + {paths.length - maxVisible} ADDITIONAL CHAIN{paths.length - maxVisible === 1 ? '' : 'S'} ON ITEM
+                    DOSSIER
                 </p>
             )}
         </div>

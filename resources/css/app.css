@@ -10,23 +10,28 @@
     --font-sans:
         'Barlow', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
-    --font-display: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Barlow Condensed', 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-    --color-speranza-950: #130918;
-    --color-speranza-900: #17161b;
-    --color-speranza-800: #1e1b24;
-    --color-speranza-700: #262230;
-    --color-speranza-border: #352f42;
-    --color-cream: #ece2d0;
-    --color-steel: #a89fb5;
-    --color-arc-gold: #ffbc13;
-    --color-arc-amber: #f1aa1c;
-    --color-stripe-red: #e53935;
-    --color-stripe-green: #26bf57;
-    --color-stripe-cyan: #00a9f2;
+    --color-carbon-950: #0c0c0b;
+    --color-carbon-900: #121210;
+    --color-carbon-800: #181815;
+    --color-carbon-700: #1f1f1b;
+    --color-carbon-600: #2a2925;
+    --color-hairline: #2f2e28;
+    --color-hairline-strong: #3e3d35;
 
-    --color-rarity-common: #6c6c6c;
+    --color-bone: #ece2d0;
+    --color-bone-bright: #f4ede0;
+    --color-stone-ink: #969184;
+    --color-stone-dim: #6e6a60;
+
+    --color-arc-red: #e62e2d;
+    --color-arc-orange: #f37021;
+    --color-arc-yellow: #ffbc13;
+    --color-arc-cyan: #00a9e0;
+
+    --color-rarity-common: #8a8a84;
     --color-rarity-uncommon: #26bf57;
     --color-rarity-rare: #00a9f2;
     --color-rarity-epic: #cc3099;
@@ -37,50 +42,68 @@
 @layer base {
     html {
         color-scheme: dark;
-        background-color: #130918;
+        background-color: #0c0c0b;
     }
 
     body {
-        background-color: #130918;
-        background-image:
-            radial-gradient(circle at 12% 0%, rgba(255, 188, 19, 0.06), transparent 36%),
-            radial-gradient(circle at 88% 8%, rgba(0, 169, 242, 0.06), transparent 32%),
-            linear-gradient(180deg, #130918 0%, #17161b 100%);
-        background-attachment: fixed;
+        background-color: #0c0c0b;
+        background-image: radial-gradient(rgba(236, 226, 208, 0.032) 1px, transparent 1px);
+        background-size: 20px 20px;
         color: #ece2d0;
     }
 }
 
-.cassette-stripe-bar {
+.arc-stripes-h {
     background: linear-gradient(
         90deg,
-        #e53935 0%,
-        #e53935 25%,
-        #ffbc13 25%,
+        #e62e2d 0%,
+        #e62e2d 25%,
+        #f37021 25%,
+        #f37021 50%,
         #ffbc13 50%,
-        #26bf57 50%,
-        #26bf57 75%,
-        #00a9f2 75%,
-        #00a9f2 100%
+        #ffbc13 75%,
+        #00a9e0 75%,
+        #00a9e0 100%
     );
 }
 
-.tactical-grid-bg {
+.arc-stripes-v {
+    background: linear-gradient(
+        180deg,
+        #e62e2d 0%,
+        #e62e2d 25%,
+        #f37021 25%,
+        #f37021 50%,
+        #ffbc13 50%,
+        #ffbc13 75%,
+        #00a9e0 75%,
+        #00a9e0 100%
+    );
+}
+
+.arc-frame {
+    background-color: #181815;
+    border: 1px solid #2f2e28;
+}
+
+.arc-slot {
+    background-color: #11110f;
+    border: 1px solid #2f2e28;
+}
+
+.arc-chamfer {
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+.arc-chamfer-sm {
+    clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+.arc-drafting-grid {
     background-image:
-        linear-gradient(to right, rgba(236, 226, 208, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(236, 226, 208, 0.03) 1px, transparent 1px);
-    background-size: 28px 28px;
-}
-
-.tactical-panel {
-    background-color: #1e1b24;
-    border: 1px solid #352f42;
-    box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.8);
-}
-
-.tactical-panel-elevated {
-    background-color: #262230;
-    border: 1px solid #3c354c;
+        linear-gradient(to right, rgba(236, 226, 208, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(236, 226, 208, 0.028) 1px, transparent 1px);
+    background-size: 24px 24px;
 }
 
 .font-display {

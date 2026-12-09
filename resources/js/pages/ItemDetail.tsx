@@ -83,140 +83,206 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
 
     return (
         <AppLayout title={explorer.item.name}>
-            <div className="space-y-6">
-                {/* Breadcrumb */}
-                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[#A89FB5]">
-                    <div className="flex items-center gap-2">
-                        <Link href="/catalog" className="hover:text-[#FFBC13]">
-                            ← Wiki Catalog
+            <div className="space-y-5">
+                {/* Breadcrumb Rail */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border border-[#2F2E28] bg-[#121210] px-3.5 py-2 font-mono text-[11px] uppercase tracking-wider">
+                    <div className="flex items-center gap-2 text-[#969184]">
+                        <Link href="/catalog" className="font-bold text-[#FFBC13] hover:underline">
+                            ← CATALOG
                         </Link>
-                        <span>/</span>
-                        <span className="text-[#ECE2D0]">{explorer.item.name}</span>
+                        <span>//</span>
+                        <span className="text-[#F4EDE0]">{explorer.item.slug}</span>
                     </div>
                     <a
                         href={wikiUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#352F42] bg-[#1E1B24] px-3 py-1 text-xs text-[#5CD0FF] transition hover:border-[#00A9F2]"
+                        className="border border-[#3E3D35] bg-[#181815] px-2.5 py-0.5 font-bold text-[#00A9E0] transition hover:border-[#00A9E0] hover:bg-[#00A9E0] hover:text-[#0C0C0B]"
                     >
-                        View on arcraiders.wiki ↗
+                        ARCRAIDERS.WIKI ↗
                     </a>
                 </div>
 
-                {/* Item Header Card */}
-                <section
-                    className="tactical-panel relative overflow-hidden rounded-2xl p-6"
-                    style={{
-                        borderColor: `${rarityStyle.color}55`,
-                        boxShadow: `inset 0 0 60px ${rarityStyle.color}14`,
-                    }}
-                >
-                    <div className="grid gap-6 lg:grid-cols-12">
-                        <div className="flex flex-col gap-5 sm:flex-row lg:col-span-8">
-                            <ItemIcon
-                                src={explorer.item.image_url}
-                                alt={explorer.item.name}
-                                rarity={explorer.item.rarity}
-                                size="xl"
-                                isWeapon={explorer.item.is_weapon}
-                            />
+                {/* Item Hardware Dossier Header */}
+                <section className="arc-frame relative">
+                    <div
+                        className="pointer-events-none absolute inset-x-0 top-0 h-1"
+                        style={{ backgroundColor: rarityStyle.color }}
+                    />
 
-                            <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h1 className="font-display text-3xl font-bold tracking-wide uppercase text-[#ECE2D0]">
+                    <div className="grid divide-y divide-[#2F2E28] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                        <div className="p-5 lg:col-span-8">
+                            <div className="flex flex-col gap-5 sm:flex-row">
+                                <ItemIcon
+                                    src={explorer.item.image_url}
+                                    alt={explorer.item.name}
+                                    rarity={explorer.item.rarity}
+                                    size="xl"
+                                    isWeapon={explorer.item.is_weapon}
+                                    qtyBadge={explorer.inventory.total > 0 ? explorer.inventory.total : null}
+                                />
+
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <ActionBadge action={explorer.verdict} />
+                                        <RarityBadge rarity={explorer.item.rarity} />
+                                    </div>
+                                    <h1 className="mt-2 font-display text-4xl font-extrabold leading-none tracking-[0.04em] uppercase text-[#F4EDE0]">
                                         {explorer.item.name}
                                     </h1>
-                                    <RarityBadge rarity={explorer.item.rarity} />
-                                    <ActionBadge action={explorer.verdict} />
-                                </div>
 
-                                {explorer.description && (
-                                    <p className="mt-2.5 text-sm leading-relaxed text-[#ECE2D0]/85">
-                                        {explorer.description}
-                                    </p>
-                                )}
+                                    {explorer.description && (
+                                        <p className="mt-2.5 text-sm leading-relaxed text-[#ECE2D0]/85">
+                                            {explorer.description}
+                                        </p>
+                                    )}
 
-                                {explorer.excluded && (
-                                    <div className="mt-3 rounded-lg border border-[#E53935]/45 bg-[#E53935]/12 px-3 py-2 text-xs text-[#FF8A80]">
-                                        Marked as <strong>Not Needed / Excluded</strong>
-                                        {explorer.excluded_reason ? ` — ${explorer.excluded_reason}` : ''}.
+                                    {explorer.excluded && (
+                                        <div className="mt-3 border border-[#E62E2D] bg-[#E62E2D]/12 px-3 py-1.5 font-mono text-xs text-[#FF6B6A]">
+                                            STATUS: EXCLUDED / NOT NEEDED
+                                            {explorer.excluded_reason ? ` — ${explorer.excluded_reason}` : ''}
+                                        </div>
+                                    )}
+
+                                    {/* Technical Spec Strip */}
+                                    <div className="mt-4 grid grid-cols-2 divide-x divide-y divide-[#2F2E28] border border-[#2F2E28] bg-[#121210] font-mono text-xs sm:grid-cols-4 sm:divide-y-0">
+                                        <div className="p-2.5">
+                                            <div className="text-[9px] uppercase text-[#6E6A60]">TYPE</div>
+                                            <div className="mt-0.5 truncate font-bold text-[#F4EDE0]">
+                                                {explorer.item.item_type}
+                                            </div>
+                                        </div>
+                                        <div className="p-2.5">
+                                            <div className="text-[9px] uppercase text-[#6E6A60]">WEIGHT</div>
+                                            <div className="mt-0.5 font-bold text-[#F4EDE0] tabular-nums">
+                                                {explorer.item.weight !== null ? `${explorer.item.weight} KG` : '—'}
+                                            </div>
+                                        </div>
+                                        <div className="p-2.5">
+                                            <div className="text-[9px] uppercase text-[#6E6A60]">STACK</div>
+                                            <div className="mt-0.5 font-bold text-[#F4EDE0] tabular-nums">
+                                                {explorer.stack_size !== null ? explorer.stack_size : '—'}
+                                            </div>
+                                        </div>
+                                        <div className="p-2.5">
+                                            <div className="text-[9px] uppercase text-[#6E6A60]">VALUE</div>
+                                            <div className="mt-0.5 font-bold text-[#FFBC13] tabular-nums">
+                                                {explorer.item.sell_price !== null
+                                                    ? `${explorer.item.sell_price.toLocaleString()}¢`
+                                                    : '—'}
+                                            </div>
+                                        </div>
                                     </div>
-                                )}
 
-                                <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
-                                    <span className="rounded-lg border border-[#352F42] bg-[#130918] px-2.5 py-1 text-[#ECE2D0]">
-                                        Type: {explorer.item.item_type}
-                                    </span>
-                                    {explorer.item.weight !== null && (
-                                        <span className="rounded-lg border border-[#352F42] bg-[#130918] px-2.5 py-1 text-[#A89FB5]">
-                                            Weight: {explorer.item.weight} kg
-                                        </span>
-                                    )}
-                                    {explorer.stack_size !== null && (
-                                        <span className="rounded-lg border border-[#352F42] bg-[#130918] px-2.5 py-1 text-[#A89FB5]">
-                                            Stack: {explorer.stack_size}
-                                        </span>
-                                    )}
-                                    {explorer.item.sell_price !== null && (
-                                        <span className="rounded-lg border border-[#352F42] bg-[#130918] px-2.5 py-1 text-[#FFD15C]">
-                                            Sell: {explorer.item.sell_price.toLocaleString()} cr
-                                        </span>
+                                    {explorer.item.locations.length > 0 && (
+                                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#6E6A60]">
+                                                ZONES //
+                                            </span>
+                                            {explorer.item.locations.map((loc) => (
+                                                <LocationPill key={loc} location={loc} />
+                                            ))}
+                                        </div>
                                     )}
                                 </div>
-
-                                {explorer.item.locations.length > 0 && (
-                                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#A89FB5]">
-                                            Loot Zones:
-                                        </span>
-                                        {explorer.item.locations.map((loc) => (
-                                            <LocationPill key={loc} location={loc} />
-                                        ))}
-                                    </div>
-                                )}
                             </div>
+
+                            {(activeGoals.length > 0 || inventoryRows.length > 0) && (
+                                <div className="mt-5 grid gap-3 border-t border-[#2F2E28] pt-4 sm:grid-cols-2">
+                                    {activeGoals.length > 0 && (
+                                        <div>
+                                            <div className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#969184]">
+                                                TRACKED OBJECTIVES
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {activeGoals.map((goal) => (
+                                                    <div
+                                                        key={goal.id}
+                                                        className="inline-flex items-center gap-1.5 border border-[#2F2E28] bg-[#121210] px-2 py-1 text-xs"
+                                                    >
+                                                        <span className="font-mono font-bold text-[#FFBC13] tabular-nums">
+                                                            ×{goal.quantity}
+                                                        </span>
+                                                        <CategoryBadge category={goal.category} />
+                                                        <PriorityBadge priority={goal.priority} />
+                                                        <OwnerBadge owner={goal.owner} settings={squadSettings} />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {inventoryRows.length > 0 && (
+                                        <div>
+                                            <div className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#969184]">
+                                                STASH RECORDS
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {inventoryRows.map((row) => (
+                                                    <div
+                                                        key={row.id}
+                                                        className="inline-flex items-center gap-1.5 border border-[#2F2E28] bg-[#121210] px-2 py-1 text-xs"
+                                                    >
+                                                        <OwnerBadge owner={row.owner} settings={squadSettings} />
+                                                        <span className="font-mono font-bold text-[#26BF57] tabular-nums">
+                                                            ×{row.quantity}
+                                                        </span>
+                                                        {row.notes && (
+                                                            <span className="font-mono text-[10px] text-[#969184]">
+                                                                ({row.notes})
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
-                        {/* Stash Breakdown & Quick Actions */}
-                        <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#352F42] bg-[#130918]/85 p-4 lg:col-span-4">
+                        {/* Right Column: Stash Breakdown & Action Switches */}
+                        <div className="flex flex-col justify-between gap-4 bg-[#121210] p-5 lg:col-span-4">
                             <div>
-                                <div className="flex items-center justify-between">
-                                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                        Squad Stash Breakdown
+                                <div className="flex items-center justify-between border-b border-[#2F2E28] pb-2">
+                                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#969184]">
+                                        SQUAD STASH
                                     </span>
-                                    <span className="font-mono text-sm font-bold text-[#FFBC13]">
-                                        Total: {explorer.inventory.total}
+                                    <span className="font-mono text-base font-bold text-[#FFBC13] tabular-nums">
+                                        TOTAL: {String(explorer.inventory.total).padStart(2, '0')}
                                     </span>
                                 </div>
-                                <div className="mt-2.5 grid grid-cols-3 gap-2 text-center font-mono text-xs">
-                                    <div className="rounded-lg border border-[#2D283A] bg-[#1E1B24] p-2">
-                                        <div className="text-[10px] text-[#A89FB5]">Shared</div>
-                                        <div className="mt-0.5 text-sm font-bold text-[#ECE2D0]">
+
+                                <div className="mt-3 grid grid-cols-3 divide-x divide-[#2F2E28] border border-[#2F2E28] bg-[#181815] text-center font-mono">
+                                    <div className="p-2">
+                                        <div className="text-[9px] uppercase text-[#6E6A60]">SHARED</div>
+                                        <div className="mt-0.5 text-base font-bold text-[#F4EDE0] tabular-nums">
                                             {explorer.inventory.shared}
                                         </div>
                                     </div>
-                                    <div className="rounded-lg border border-[#2D283A] bg-[#1E1B24] p-2">
-                                        <div className="truncate text-[10px] text-[#A89FB5]">
-                                            {squadSettings?.raider_one_name ?? 'Raider 1'}
+                                    <div className="p-2">
+                                        <div className="truncate text-[9px] uppercase text-[#6E6A60]">
+                                            {squadSettings?.raider_one_name ?? 'RAIDER 1'}
                                         </div>
-                                        <div className="mt-0.5 text-sm font-bold text-[#ECE2D0]">
+                                        <div className="mt-0.5 text-base font-bold text-[#F4EDE0] tabular-nums">
                                             {explorer.inventory.raider_1}
                                         </div>
                                     </div>
-                                    <div className="rounded-lg border border-[#2D283A] bg-[#1E1B24] p-2">
-                                        <div className="truncate text-[10px] text-[#A89FB5]">
-                                            {squadSettings?.raider_two_name ?? 'Raider 2'}
+                                    <div className="p-2">
+                                        <div className="truncate text-[9px] uppercase text-[#6E6A60]">
+                                            {squadSettings?.raider_two_name ?? 'RAIDER 2'}
                                         </div>
-                                        <div className="mt-0.5 text-sm font-bold text-[#ECE2D0]">
+                                        <div className="mt-0.5 text-base font-bold text-[#F4EDE0] tabular-nums">
                                             {explorer.inventory.raider_2}
                                         </div>
                                     </div>
                                 </div>
+
                                 {explorer.direct_needed_qty > 0 && (
-                                    <div className="mt-2.5 flex items-center justify-between rounded-lg border border-[#FFBC13]/35 bg-[#FFBC13]/10 px-3 py-1.5 font-mono text-xs">
-                                        <span className="text-[#FFD15C]">Direct Goal Demand</span>
-                                        <span className="font-bold text-[#FFD866]">
-                                            Need {explorer.direct_needed_qty} (Rem {explorer.direct_remaining_qty})
+                                    <div className="mt-3 flex items-center justify-between bg-[#FFBC13] px-3 py-1.5 font-mono text-xs font-bold uppercase text-[#0C0C0B] tabular-nums">
+                                        <span>DIRECT DEMAND</span>
+                                        <span>
+                                            REQ {explorer.direct_needed_qty} / REM {explorer.direct_remaining_qty}
                                         </span>
                                     </div>
                                 )}
@@ -226,14 +292,14 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                 <select
                                     value={stashOwner}
                                     onChange={(event) => setStashOwner(event.target.value as OwnerKey)}
-                                    className="w-full rounded-lg border border-[#352F42] bg-[#1E1B24] px-3 py-1.5 font-mono text-xs text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                    className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                                 >
-                                    <option value="shared">Action Owner: Shared Squad</option>
+                                    <option value="shared">OWNER: SHARED SQUAD</option>
                                     <option value="raider_1">
-                                        Action Owner: {squadSettings?.raider_one_name ?? 'Raider 1'}
+                                        OWNER: {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
                                     </option>
                                     <option value="raider_2">
-                                        Action Owner: {squadSettings?.raider_two_name ?? 'Raider 2'}
+                                        OWNER: {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
                                     </option>
                                 </select>
 
@@ -241,131 +307,98 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                     <button
                                         type="button"
                                         onClick={addNeed}
-                                        className="rounded-lg bg-[#FFBC13] px-3 py-2 font-display text-xs font-bold tracking-wider uppercase text-[#130918] transition hover:bg-[#FFD15C]"
+                                        className="arc-chamfer-sm bg-[#FFBC13] px-3 py-2 font-display text-sm font-extrabold tracking-[0.06em] uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0]"
                                     >
-                                        + Add Need
+                                        + ADD NEED
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => adjustStash(1)}
-                                        className="rounded-lg border border-[#26BF57]/50 bg-[#26BF57]/18 px-3 py-2 font-display text-xs font-bold tracking-wider uppercase text-[#5EE089] transition hover:bg-[#26BF57]/28"
+                                        className="border border-[#26BF57] bg-[#26BF57] px-3 py-2 font-display text-sm font-extrabold tracking-[0.06em] uppercase text-[#0C0C0B] transition hover:border-[#F4EDE0] hover:bg-[#F4EDE0]"
                                     >
-                                        +1 Stash
+                                        +1 STASH
                                     </button>
                                 </div>
+
                                 <button
                                     type="button"
                                     onClick={toggleExcluded}
-                                    className={`w-full rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold uppercase transition ${
+                                    className={`w-full border px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider transition ${
                                         excludedId !== null
-                                            ? 'border-[#26BF57]/45 bg-[#26BF57]/12 text-[#5EE089] hover:bg-[#26BF57]/20'
-                                            : 'border-[#E53935]/45 bg-[#E53935]/12 text-[#FF8A80] hover:bg-[#E53935]/20'
+                                            ? 'border-[#26BF57] bg-[#181815] text-[#26BF57] hover:bg-[#26BF57] hover:text-[#0C0C0B]'
+                                            : 'border-[#E62E2D] bg-[#181815] text-[#E62E2D] hover:bg-[#E62E2D] hover:text-[#0C0C0B]'
                                     }`}
                                 >
-                                    {excludedId !== null ? 'Remove Exclusion (Re-enable)' : 'Mark Not Needed'}
+                                    {excludedId !== null ? 'RESTORE (REMOVE EXCLUSION)' : 'MARK NOT NEEDED'}
                                 </button>
                             </div>
                         </div>
                     </div>
-
-                    {/* Direct tracked goals / inventory rows summary if present */}
-                    {(activeGoals.length > 0 || inventoryRows.length > 0) && (
-                        <div className="mt-5 grid gap-3 border-t border-[#2E293C] pt-4 sm:grid-cols-2">
-                            {activeGoals.length > 0 && (
-                                <div>
-                                    <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[#A89FB5]">
-                                        Tracked Goals for This Item
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        {activeGoals.map((goal) => (
-                                            <div
-                                                key={goal.id}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#352F42] bg-[#17161B] px-2.5 py-1 text-xs"
-                                            >
-                                                <span className="font-mono font-bold text-[#FFBC13]">
-                                                    ×{goal.quantity}
-                                                </span>
-                                                <CategoryBadge category={goal.category} />
-                                                <PriorityBadge priority={goal.priority} />
-                                                <OwnerBadge owner={goal.owner} settings={squadSettings} />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {inventoryRows.length > 0 && (
-                                <div>
-                                    <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[#A89FB5]">
-                                        Stash Entries
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        {inventoryRows.map((row) => (
-                                            <div
-                                                key={row.id}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#352F42] bg-[#17161B] px-2.5 py-1 text-xs"
-                                            >
-                                                <OwnerBadge owner={row.owner} settings={squadSettings} />
-                                                <span className="font-mono font-bold text-[#5EE089]">
-                                                    ×{row.quantity}
-                                                </span>
-                                                {row.notes && <span className="text-[#A89FB5]">({row.notes})</span>}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
                 </section>
 
-                {/* Active Paths to Squad Goals */}
+                {/* SEC.01 // Active Paths to Squad Goals */}
                 {explorer.active_paths_to_goals.length > 0 && (
-                    <section className="tactical-panel rounded-2xl p-5">
-                        <h2 className="mb-3 font-display text-xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                            How This Item Advances Your Active Goals
-                        </h2>
-                        <LootPathList paths={explorer.active_paths_to_goals} maxVisible={12} />
+                    <section className="arc-frame">
+                        <div className="flex items-center gap-2.5 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                            <span className="h-2.5 w-2.5 bg-[#FFBC13]" />
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                SEC.01 //
+                            </span>
+                            <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                ACTIVE PATHS TO SQUAD OBJECTIVES ({explorer.active_paths_to_goals.length})
+                            </h2>
+                        </div>
+                        <div className="p-4">
+                            <LootPathList paths={explorer.active_paths_to_goals} maxVisible={12} />
+                        </div>
                     </section>
                 )}
 
-                {/* Interactive Multi-Level Crafting Tree */}
-                <section className="tactical-panel rounded-2xl p-5">
-                    <div className="mb-4">
-                        <h2 className="font-display text-xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                            Multi-Level Crafting Tree
-                        </h2>
-                        <p className="mt-0.5 text-sm text-[#A89FB5]">
+                {/* SEC.02 // Interactive Multi-Level Crafting Tree */}
+                <section className="arc-frame">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                            <span className="h-2.5 w-2.5 bg-[#26BF57]" />
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                SEC.02 //
+                            </span>
+                            <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                MULTI-LEVEL CRAFTING TREE
+                            </h2>
+                        </div>
+                        <span className="font-mono text-[10px] uppercase text-[#6E6A60]">
                             {hasCraftRecipes
-                                ? 'Expand or collapse each recipe level to inspect intermediate ingredients, bench requirements, and blueprint gates.'
-                                : 'This item has no crafting recipe — find it topside, buy it, or obtain it by recycling/salvaging.'}
-                        </p>
+                                ? 'CLICK [+/-] TO EXPAND SUB-RECIPES'
+                                : 'NO CRAFTING RECIPE — LOOT / SALVAGE'}
+                        </span>
                     </div>
-                    <CraftTreeView node={explorer.craft_tree} />
+                    <div className="p-4">
+                        <CraftTreeView node={explorer.craft_tree} />
+                    </div>
                 </section>
 
-                {/* What This Item Breaks Down Into */}
+                {/* SEC.03 // Breakdown Matrix: Speranza Recycle vs Topside Salvage */}
                 {(explorer.recycle_outputs.length > 0 || explorer.salvage_outputs.length > 0) && (
                     <section className="grid gap-4 md:grid-cols-2">
-                        <div className="tactical-panel rounded-2xl p-5">
-                            <div className="mb-3 flex items-center gap-2">
-                                <span className="h-2.5 w-2.5 rounded-full bg-[#00A9F2]" />
-                                <h2 className="font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                    Recycle in Speranza
+                        <div className="arc-frame">
+                            <div className="flex items-center gap-2.5 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                                <span className="h-2.5 w-2.5 bg-[#00A9E0]" />
+                                <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                    RECYCLE IN SPERANZA
                                 </h2>
                             </div>
-                            {explorer.recycle_outputs.length === 0 ? (
-                                <p className="text-sm text-[#A89FB5]">No Speranza recycle outputs.</p>
-                            ) : (
-                                <div className="space-y-2">
-                                    {explorer.recycle_outputs.map((out) => (
+                            <div className="divide-y divide-[#2F2E28]">
+                                {explorer.recycle_outputs.length === 0 ? (
+                                    <p className="p-4 font-mono text-xs uppercase text-[#6E6A60]">
+                                        NO SPERANZA RECYCLE OUTPUTS.
+                                    </p>
+                                ) : (
+                                    explorer.recycle_outputs.map((out) => (
                                         <Link
                                             key={`rec-${out.item.slug}`}
                                             href={`/items/${out.item.slug}`}
-                                            className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition hover:border-[#00A9F2]/60 ${
-                                                out.is_needed_material
-                                                    ? 'border-[#FFBC13]/45 bg-[#FFBC13]/10'
-                                                    : 'border-[#352F42] bg-[#17161B]'
+                                            className={`flex items-center justify-between gap-3 p-3 transition hover:bg-[#1F1F1B] ${
+                                                out.is_needed_material ? 'bg-[#FFBC13]/10' : 'bg-[#181815]'
                                             }`}
                                         >
                                             <div className="flex min-w-0 items-center gap-3">
@@ -376,44 +409,44 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                                     size="sm"
                                                 />
                                                 <div className="min-w-0">
-                                                    <div className="truncate text-sm font-semibold text-[#ECE2D0]">
+                                                    <div className="truncate text-sm font-bold text-[#F4EDE0]">
                                                         {out.item.name}
                                                     </div>
                                                     {out.is_needed_material && (
-                                                        <span className="font-mono text-[10px] uppercase text-[#FFD866]">
-                                                            Needed for Active Goal
+                                                        <span className="bg-[#FFBC13] px-1 py-0.5 font-mono text-[9px] font-bold uppercase text-[#0C0C0B]">
+                                                            GOAL MATERIAL
                                                         </span>
                                                     )}
                                                 </div>
                                             </div>
-                                            <span className="font-mono text-sm font-bold text-[#5CD0FF]">
+                                            <span className="font-mono text-sm font-bold text-[#00A9E0] tabular-nums">
                                                 ×{out.output_qty}
                                             </span>
                                         </Link>
-                                    ))}
-                                </div>
-                            )}
+                                    ))
+                                )}
+                            </div>
                         </div>
 
-                        <div className="tactical-panel rounded-2xl p-5">
-                            <div className="mb-3 flex items-center gap-2">
-                                <span className="h-2.5 w-2.5 rounded-full bg-[#26BF57]" />
-                                <h2 className="font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                    Salvage Topside (In-Raid)
+                        <div className="arc-frame">
+                            <div className="flex items-center gap-2.5 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                                <span className="h-2.5 w-2.5 bg-[#F37021]" />
+                                <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                    SALVAGE TOPSIDE (IN-RAID)
                                 </h2>
                             </div>
-                            {explorer.salvage_outputs.length === 0 ? (
-                                <p className="text-sm text-[#A89FB5]">No topside salvage outputs.</p>
-                            ) : (
-                                <div className="space-y-2">
-                                    {explorer.salvage_outputs.map((out) => (
+                            <div className="divide-y divide-[#2F2E28]">
+                                {explorer.salvage_outputs.length === 0 ? (
+                                    <p className="p-4 font-mono text-xs uppercase text-[#6E6A60]">
+                                        NO TOPSIDE SALVAGE OUTPUTS.
+                                    </p>
+                                ) : (
+                                    explorer.salvage_outputs.map((out) => (
                                         <Link
                                             key={`sal-${out.item.slug}`}
                                             href={`/items/${out.item.slug}`}
-                                            className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition hover:border-[#26BF57]/60 ${
-                                                out.is_needed_material
-                                                    ? 'border-[#FFBC13]/45 bg-[#FFBC13]/10'
-                                                    : 'border-[#352F42] bg-[#17161B]'
+                                            className={`flex items-center justify-between gap-3 p-3 transition hover:bg-[#1F1F1B] ${
+                                                out.is_needed_material ? 'bg-[#FFBC13]/10' : 'bg-[#181815]'
                                             }`}
                                         >
                                             <div className="flex min-w-0 items-center gap-3">
@@ -424,113 +457,105 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                                     size="sm"
                                                 />
                                                 <div className="min-w-0">
-                                                    <div className="truncate text-sm font-semibold text-[#ECE2D0]">
+                                                    <div className="truncate text-sm font-bold text-[#F4EDE0]">
                                                         {out.item.name}
                                                     </div>
                                                     {out.is_needed_material && (
-                                                        <span className="font-mono text-[10px] uppercase text-[#FFD866]">
-                                                            Needed for Active Goal
+                                                        <span className="bg-[#FFBC13] px-1 py-0.5 font-mono text-[9px] font-bold uppercase text-[#0C0C0B]">
+                                                            GOAL MATERIAL
                                                         </span>
                                                     )}
                                                 </div>
                                             </div>
-                                            <span className="font-mono text-sm font-bold text-[#5EE089]">
+                                            <span className="font-mono text-sm font-bold text-[#F37021] tabular-nums">
                                                 ×{out.output_qty}
                                             </span>
                                         </Link>
-                                    ))}
-                                </div>
-                            )}
+                                    ))
+                                )}
+                            </div>
                         </div>
                     </section>
                 )}
 
-                {/* Where to Get It via Salvaging & Recycling */}
+                {/* SEC.04 // Reverse Salvage & Recycle Sources */}
                 {explorer.salvage_sources.length > 0 && (
-                    <section className="tactical-panel rounded-2xl p-5">
-                        <div className="mb-4">
-                            <h2 className="font-display text-xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Where to Get {explorer.item.name} via Salvaging &amp; Recycling (
-                                {explorer.salvage_sources.length})
-                            </h2>
-                            <p className="mt-0.5 text-sm text-[#A89FB5]">
-                                Topside items that break down (or break down + craft) into {explorer.item.name}.
-                            </p>
+                    <section className="arc-frame">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                            <div className="flex items-center gap-2.5">
+                                <span className="h-2.5 w-2.5 bg-[#00A9E0]" />
+                                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                    SEC.04 //
+                                </span>
+                                <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                    TOPSIDE SALVAGE &amp; RECYCLE SOURCES ({explorer.salvage_sources.length})
+                                </h2>
+                            </div>
                         </div>
 
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid divide-y divide-[#2F2E28] md:grid-cols-2 md:divide-x">
                             {explorer.salvage_sources.map((source) => {
                                 const open = expandedSources[source.source_item.slug] ?? false;
                                 return (
                                     <div
                                         key={source.source_item.slug}
-                                        className={`rounded-xl border p-3.5 ${
-                                            source.excluded
-                                                ? 'border-[#E53935]/35 bg-[#17161B]/65 opacity-75'
-                                                : 'border-[#352F42] bg-[#17161B]'
-                                        }`}
+                                        className={`bg-[#181815] p-3.5 ${source.excluded ? 'opacity-65' : ''}`}
                                     >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex min-w-0 items-start gap-3">
-                                                <ItemIcon
-                                                    src={source.source_item.image_url}
-                                                    alt={source.source_item.name}
-                                                    rarity={source.source_item.rarity}
-                                                    size="sm"
-                                                />
-                                                <div className="min-w-0">
-                                                    <div className="flex flex-wrap items-center gap-1.5">
-                                                        <Link
-                                                            href={`/items/${source.source_item.slug}`}
-                                                            className="truncate text-sm font-bold text-[#ECE2D0] hover:text-[#FFBC13] hover:underline"
-                                                        >
-                                                            {source.source_item.name}
-                                                        </Link>
-                                                        <RarityBadge rarity={source.source_item.rarity} compact />
-                                                    </div>
-                                                    <div className="mt-1 flex flex-wrap gap-1.5">
-                                                        {source.methods.map((method) => (
-                                                            <span
-                                                                key={method}
-                                                                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${
-                                                                    method === 'recycling'
-                                                                        ? 'border-[#00A9F2]/40 bg-[#00A9F2]/15 text-[#5CD0FF]'
-                                                                        : method === 'salvaging'
-                                                                          ? 'border-[#26BF57]/40 bg-[#26BF57]/15 text-[#5EE089]'
-                                                                          : 'border-[#CC3099]/40 bg-[#CC3099]/15 text-[#F58CD0]'
-                                                                }`}
-                                                            >
-                                                                {method === 'recycling'
-                                                                    ? 'Speranza Recycle'
+                                        <div className="flex items-start gap-3">
+                                            <ItemIcon
+                                                src={source.source_item.image_url}
+                                                alt={source.source_item.name}
+                                                rarity={source.source_item.rarity}
+                                                size="sm"
+                                                qtyBadge={source.have_qty > 0 ? source.have_qty : null}
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <Link
+                                                        href={`/items/${source.source_item.slug}`}
+                                                        className="truncate font-display text-base font-bold tracking-wide uppercase text-[#F4EDE0] hover:text-[#FFBC13] hover:underline"
+                                                    >
+                                                        {source.source_item.name}
+                                                    </Link>
+                                                    <RarityBadge rarity={source.source_item.rarity} compact />
+                                                </div>
+                                                <div className="mt-1 flex flex-wrap gap-1 font-mono text-[10px] font-bold uppercase">
+                                                    {source.methods.map((method) => (
+                                                        <span
+                                                            key={method}
+                                                            className={`px-1.5 py-0.5 ${
+                                                                method === 'recycling'
+                                                                    ? 'bg-[#00A9E0] text-[#0C0C0B]'
                                                                     : method === 'salvaging'
-                                                                      ? 'Topside Salvage'
-                                                                      : method}
-                                                            </span>
-                                                        ))}
-                                                        {source.direct_output_qty !== null && (
-                                                            <span className="rounded bg-[#262230] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFBC13]">
-                                                                Yields ×{source.direct_output_qty}
-                                                            </span>
-                                                        )}
-                                                        {source.have_qty > 0 && (
-                                                            <span className="rounded bg-[#26BF57]/15 px-1.5 py-0.5 font-mono text-[10px] text-[#5EE089]">
-                                                                Stash: {source.have_qty}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    {source.source_item.locations.length > 0 && (
-                                                        <div className="mt-1.5 flex flex-wrap gap-1">
-                                                            {source.source_item.locations.slice(0, 3).map((loc) => (
-                                                                <LocationPill key={loc} location={loc} />
-                                                            ))}
-                                                        </div>
+                                                                      ? 'bg-[#F37021] text-[#0C0C0B]'
+                                                                      : 'bg-[#26BF57] text-[#0C0C0B]'
+                                                            }`}
+                                                        >
+                                                            {method === 'recycling'
+                                                                ? 'RECYCLE'
+                                                                : method === 'salvaging'
+                                                                  ? 'SALVAGE'
+                                                                  : method}
+                                                        </span>
+                                                    ))}
+                                                    {source.direct_output_qty !== null && (
+                                                        <span className="border border-[#FFBC13] bg-[#0C0C0B] px-1.5 py-0.5 text-[#FFBC13] tabular-nums">
+                                                            YIELD ×{source.direct_output_qty}
+                                                        </span>
                                                     )}
                                                 </div>
+                                                {source.source_item.locations.length > 0 && (
+                                                    <div className="mt-1.5 flex flex-wrap gap-1">
+                                                        {source.source_item.locations.slice(0, 3).map((loc) => (
+                                                            <LocationPill key={loc} location={loc} />
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
 
                                         {source.paths.length > 0 && (
-                                            <div className="mt-2.5 border-t border-[#282334] pt-2">
+                                            <div className="mt-2.5 border-t border-[#262520] pt-2">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -539,10 +564,10 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                                             [source.source_item.slug]: !open,
                                                         }))
                                                     }
-                                                    className="font-mono text-[11px] text-[#FFBC13] hover:underline"
+                                                    className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FFBC13] hover:underline"
                                                 >
-                                                    {open ? '▾ Hide' : '▸ Inspect'} {source.paths.length} conversion
-                                                    chain{source.paths.length === 1 ? '' : 's'}
+                                                    {open ? '[-]' : '[+]'} {source.paths.length} CONVERSION CHAIN
+                                                    {source.paths.length === 1 ? '' : 'S'}
                                                 </button>
                                                 {open && (
                                                     <div className="mt-2">
@@ -558,22 +583,26 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                     </section>
                 )}
 
-                {/* Used In Recipes & Workshop Upgrades */}
+                {/* SEC.05 // Used In Recipes & Workshop Upgrades */}
                 {(explorer.used_in_recipes.length > 0 || explorer.used_in_upgrades.length > 0) && (
                     <section className="grid gap-4 lg:grid-cols-2">
-                        <div className="tactical-panel rounded-2xl p-5">
-                            <h2 className="mb-3 font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Used In Crafting Recipes ({explorer.used_in_recipes.length})
-                            </h2>
-                            {explorer.used_in_recipes.length === 0 ? (
-                                <p className="text-sm text-[#A89FB5]">Not used as a crafting ingredient.</p>
-                            ) : (
-                                <div className="space-y-2">
-                                    {explorer.used_in_recipes.map((recipe) => (
+                        <div className="arc-frame">
+                            <div className="border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                                <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                    USED IN CRAFTING RECIPES ({explorer.used_in_recipes.length})
+                                </h2>
+                            </div>
+                            <div className="divide-y divide-[#2F2E28]">
+                                {explorer.used_in_recipes.length === 0 ? (
+                                    <p className="p-4 font-mono text-xs uppercase text-[#6E6A60]">
+                                        NOT USED AS A CRAFTING INGREDIENT.
+                                    </p>
+                                ) : (
+                                    explorer.used_in_recipes.map((recipe) => (
                                         <Link
                                             key={recipe.recipe_id}
                                             href={`/items/${recipe.result_item.slug}`}
-                                            className="flex items-center justify-between gap-3 rounded-xl border border-[#352F42] bg-[#17161B] p-3 transition hover:border-[#FFBC13]/50"
+                                            className="flex items-center justify-between gap-3 bg-[#181815] p-3 transition hover:bg-[#1F1F1B]"
                                         >
                                             <div className="flex min-w-0 items-center gap-3">
                                                 <ItemIcon
@@ -584,41 +613,45 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                                     isWeapon={recipe.result_item.is_weapon}
                                                 />
                                                 <div className="min-w-0">
-                                                    <div className="truncate text-sm font-semibold text-[#ECE2D0]">
+                                                    <div className="truncate text-sm font-bold text-[#F4EDE0]">
                                                         {recipe.result_item.name}
                                                     </div>
-                                                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-[#A89FB5]">
-                                                        <span>{recipe.station || 'Workbench'}</span>
+                                                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase text-[#969184]">
+                                                        <span>{recipe.station || 'WORKBENCH'}</span>
                                                         {recipe.require_blueprint && (
-                                                            <span className="rounded bg-[#FFBC13]/15 px-1 text-[#FFD15C]">
+                                                            <span className="bg-[#FFBC13] px-1 font-bold text-[#0C0C0B]">
                                                                 BP
                                                             </span>
                                                         )}
                                                     </div>
                                                 </div>
                                             </div>
-                                            <span className="shrink-0 font-mono text-xs text-[#FFD15C]">
-                                                Uses ×{recipe.ingredient_qty}
+                                            <span className="shrink-0 font-mono text-xs font-bold text-[#FFBC13] tabular-nums">
+                                                USES ×{recipe.ingredient_qty}
                                             </span>
                                         </Link>
-                                    ))}
-                                </div>
-                            )}
+                                    ))
+                                )}
+                            </div>
                         </div>
 
-                        <div className="tactical-panel rounded-2xl p-5">
-                            <h2 className="mb-3 font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Used In Workshop Upgrades ({explorer.used_in_upgrades.length})
-                            </h2>
-                            {explorer.used_in_upgrades.length === 0 ? (
-                                <p className="text-sm text-[#A89FB5]">Not required for workshop station upgrades.</p>
-                            ) : (
-                                <div className="space-y-2">
-                                    {explorer.used_in_upgrades.map((upg) => (
+                        <div className="arc-frame">
+                            <div className="border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                                <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                    USED IN WORKSHOP UPGRADES ({explorer.used_in_upgrades.length})
+                                </h2>
+                            </div>
+                            <div className="divide-y divide-[#2F2E28]">
+                                {explorer.used_in_upgrades.length === 0 ? (
+                                    <p className="p-4 font-mono text-xs uppercase text-[#6E6A60]">
+                                        NOT REQUIRED FOR WORKBENCH UPGRADES.
+                                    </p>
+                                ) : (
+                                    explorer.used_in_upgrades.map((upg) => (
                                         <Link
                                             key={upg.upgrade_id}
                                             href="/needs"
-                                            className="flex items-center justify-between gap-3 rounded-xl border border-[#352F42] bg-[#17161B] p-3 transition hover:border-[#FFBC13]/50"
+                                            className="flex items-center justify-between gap-3 bg-[#181815] p-3 transition hover:bg-[#1F1F1B]"
                                         >
                                             <div className="flex items-center gap-3">
                                                 <ItemIcon
@@ -628,21 +661,21 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                                     size="sm"
                                                 />
                                                 <div>
-                                                    <div className="text-sm font-semibold text-[#ECE2D0]">
-                                                        {upg.station} — Level {upg.level}
+                                                    <div className="font-display text-base font-bold uppercase text-[#F4EDE0]">
+                                                        {upg.station} — LV {upg.level}
                                                     </div>
-                                                    <div className="font-mono text-[10px] uppercase text-[#A89FB5]">
-                                                        Workshop Upgrade
+                                                    <div className="font-mono text-[10px] uppercase text-[#969184]">
+                                                        WORKBENCH UPGRADE
                                                     </div>
                                                 </div>
                                             </div>
-                                            <span className="font-mono text-xs font-bold text-[#FFBC13]">
-                                                Needs ×{upg.required_qty}
+                                            <span className="font-mono text-xs font-bold text-[#FFBC13] tabular-nums">
+                                                REQ ×{upg.required_qty}
                                             </span>
                                         </Link>
-                                    ))}
-                                </div>
-                            )}
+                                    ))
+                                )}
+                            </div>
                         </div>
                     </section>
                 )}

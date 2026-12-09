@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { LocationPill, RarityBadge } from '@/components/Badges';
 import { ItemIcon } from '@/components/ItemIcon';
 import { AppLayout } from '@/layouts/AppLayout';
-import type { CatalogItemCard } from '@/types/arc';
+import { type CatalogItemCard, getRarityStyle, zoneMicroCode } from '@/types/arc';
 
 interface CatalogFilters {
     q: string;
@@ -105,48 +105,46 @@ export default function Catalog({ items, filters, itemTypes, rarities, locations
     const hasActiveFilters = Boolean(q || itemType || rarity || location || weaponsOnly);
 
     return (
-        <AppLayout title="ARC Raiders Wiki Catalog">
-            <div className="space-y-6">
-                <section className="tactical-panel rounded-2xl p-6">
-                    <div className="flex flex-wrap items-end justify-between gap-4">
+        <AppLayout title="Wiki Catalog">
+            <div className="space-y-5">
+                {/* Swiss Filter Header */}
+                <section className="arc-frame relative">
+                    <div className="arc-stripes-v pointer-events-none absolute inset-y-0 left-0 w-1.5" />
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2F2E28] bg-[#121210] px-5 py-3 pl-6">
                         <div>
-                            <span className="font-mono text-[11px] uppercase tracking-widest text-[#FFBC13]">
-                                Full arcraiders.wiki Database
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFBC13]">
+                                INDEX.DB // ARCRAIDERS.WIKI CATALOG
                             </span>
-                            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Wiki Catalog &amp; Weapons ({items.length})
+                            <h1 className="mt-0.5 font-display text-3xl font-extrabold leading-none tracking-[0.04em] uppercase text-[#F4EDE0]">
+                                FULL ITEM &amp; ARMS INDEX ({items.length})
                             </h1>
-                            <p className="mt-1 text-sm text-[#A89FB5]">
-                                Browse all items, weapons I–IV, crafting recipes, Speranza recycling yields, and topside
-                                salvaging data. Click any item for its interactive multi-level craft tree.
-                            </p>
                         </div>
                         {hasActiveFilters && (
                             <button
                                 type="button"
                                 onClick={clearAllFilters}
-                                className="rounded-lg border border-[#352F42] bg-[#17161B] px-3 py-1.5 font-mono text-xs text-[#A89FB5] transition hover:border-[#FFBC13] hover:text-[#ECE2D0]"
+                                className="border border-[#ECE2D0] bg-[#ECE2D0] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C0C0B] transition hover:border-[#FFBC13] hover:bg-[#FFBC13]"
                             >
-                                Reset Filters
+                                RESET FILTERS
                             </button>
                         )}
                     </div>
 
-                    <form onSubmit={submitSearch} className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                    <form onSubmit={submitSearch} className="grid gap-2.5 p-4 pl-6 sm:grid-cols-2 lg:grid-cols-12">
                         <div className="sm:col-span-2 lg:col-span-4">
-                            <div className="flex gap-2">
+                            <div className="flex gap-1.5">
                                 <input
                                     type="text"
                                     value={q}
                                     onChange={(event) => setQ(event.target.value)}
-                                    placeholder="Search items, weapons, blueprints..."
-                                    className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3.5 py-2 text-sm text-[#ECE2D0] placeholder:text-[#A89FB5]/55 focus:border-[#FFBC13] focus:outline-none"
+                                    placeholder="SEARCH ITEMS, WEAPONS, BLUEPRINTS..."
+                                    className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-3 py-2 font-mono text-xs text-[#F4EDE0] placeholder:text-[#6E6A60] focus:border-[#FFBC13] focus:outline-none"
                                 />
                                 <button
                                     type="submit"
-                                    className="shrink-0 rounded-lg bg-[#FFBC13] px-4 py-2 font-display text-xs font-bold tracking-wider uppercase text-[#130918] transition hover:bg-[#FFD15C]"
+                                    className="arc-chamfer-sm shrink-0 bg-[#FFBC13] px-4 py-2 font-display text-xs font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0]"
                                 >
-                                    Search
+                                    FIND
                                 </button>
                             </div>
                         </div>
@@ -159,12 +157,12 @@ export default function Catalog({ items, filters, itemTypes, rarities, locations
                                     setItemType(val);
                                     applyFilters({ item_type: val });
                                 }}
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2 font-mono text-xs text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="">All Item Types</option>
+                                <option value="">ALL TYPES</option>
                                 {itemTypes.map((type) => (
                                     <option key={type} value={type}>
-                                        {type}
+                                        {type.toUpperCase()}
                                     </option>
                                 ))}
                             </select>
@@ -178,12 +176,12 @@ export default function Catalog({ items, filters, itemTypes, rarities, locations
                                     setRarity(val);
                                     applyFilters({ rarity: val });
                                 }}
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2 font-mono text-xs text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="">All Rarities</option>
+                                <option value="">ALL RARITIES</option>
                                 {rarities.map((r) => (
                                     <option key={r} value={r}>
-                                        {r}
+                                        {r.toUpperCase()}
                                     </option>
                                 ))}
                             </select>
@@ -197,12 +195,12 @@ export default function Catalog({ items, filters, itemTypes, rarities, locations
                                     setLocation(val);
                                     applyFilters({ location: val });
                                 }}
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2 font-mono text-xs text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="">All Loot Zones</option>
+                                <option value="">ALL ZONES</option>
                                 {locations.map((loc) => (
                                     <option key={loc} value={loc}>
-                                        {loc}
+                                        {loc.toUpperCase()}
                                     </option>
                                 ))}
                             </select>
@@ -216,152 +214,174 @@ export default function Catalog({ items, filters, itemTypes, rarities, locations
                                     setWeaponsOnly(next);
                                     applyFilters({ weapons_only: next });
                                 }}
-                                className={`flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs font-semibold uppercase transition ${
+                                className={`flex w-full items-center justify-center gap-2 border px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider transition ${
                                     weaponsOnly
-                                        ? 'border-[#FFBC13] bg-[#FFBC13]/20 text-[#FFD866]'
-                                        : 'border-[#352F42] bg-[#130918] text-[#A89FB5] hover:border-[#FFBC13]/50 hover:text-[#ECE2D0]'
+                                        ? 'border-[#FFBC13] bg-[#FFBC13] text-[#0C0C0B]'
+                                        : 'border-[#3E3D35] bg-[#0C0C0B] text-[#969184] hover:border-[#ECE2D0] hover:text-[#F4EDE0]'
                                 }`}
                             >
-                                <span>{weaponsOnly ? '✓' : '○'}</span>
-                                <span>Weapons Only</span>
+                                <span>{weaponsOnly ? '[×]' : '[ ]'}</span>
+                                <span>ARMS ONLY</span>
                             </button>
                         </div>
                     </form>
                 </section>
 
+                {/* Authentic In-Game Inventory Tile Grid */}
                 {items.length === 0 ? (
-                    <div className="tactical-panel rounded-2xl p-10 text-center">
-                        <p className="text-sm text-[#A89FB5]">No catalog items matched those filters.</p>
+                    <div className="arc-frame p-10 text-center">
+                        <p className="font-mono text-xs uppercase tracking-wider text-[#969184]">
+                            NO CATALOG ITEMS MATCH CURRENT FILTERS.
+                        </p>
                         <button
                             type="button"
                             onClick={clearAllFilters}
-                            className="mt-3 rounded-lg bg-[#FFBC13] px-4 py-2 font-mono text-xs font-bold uppercase text-[#130918]"
+                            className="arc-chamfer-sm mt-3 bg-[#FFBC13] px-4 py-2 font-mono text-xs font-bold uppercase text-[#0C0C0B]"
                         >
-                            Clear Filters
+                            CLEAR FILTERS
                         </button>
                     </div>
                 ) : (
-                    <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                        {items.map((item) => (
-                            <article
-                                key={item.slug}
-                                className="flex flex-col justify-between rounded-xl border border-[#352F42] bg-[#1E1B24] p-4 transition hover:border-[#4D445E]"
-                            >
-                                <div>
-                                    <div className="flex items-start gap-3">
-                                        <Link href={`/items/${item.slug}`} className="shrink-0">
-                                            <ItemIcon
-                                                src={item.image_url}
-                                                alt={item.name}
-                                                rarity={item.rarity}
-                                                size="md"
-                                                isWeapon={item.is_weapon}
-                                            />
-                                        </Link>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <Link
-                                                    href={`/items/${item.slug}`}
-                                                    className="truncate text-base font-bold text-[#ECE2D0] hover:text-[#FFBC13] hover:underline"
-                                                >
-                                                    {item.name}
-                                                </Link>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {items.map((item) => {
+                            const rarityStyle = getRarityStyle(item.rarity);
+                            const primaryZone = item.locations[0] ? zoneMicroCode(item.locations[0]) : null;
+                            return (
+                                <article
+                                    key={item.slug}
+                                    className="group relative flex flex-col justify-between border border-[#2F2E28] bg-[#181815] transition hover:border-[#FFBC13]"
+                                >
+                                    {/* Solid 3px bottom rarity accent bar on tile */}
+                                    <div
+                                        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                                        style={{ backgroundColor: rarityStyle.color }}
+                                    />
+
+                                    <div className="p-3.5">
+                                        <div className="flex items-start gap-3">
+                                            <Link href={`/items/${item.slug}`} className="shrink-0">
+                                                <ItemIcon
+                                                    src={item.image_url}
+                                                    alt={item.name}
+                                                    rarity={item.rarity}
+                                                    size="md"
+                                                    isWeapon={item.is_weapon}
+                                                    qtyBadge={item.have_qty > 0 ? item.have_qty : null}
+                                                    zoneCode={primaryZone}
+                                                />
+                                            </Link>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <Link
+                                                        href={`/items/${item.slug}`}
+                                                        className="truncate font-display text-lg font-bold leading-tight tracking-wide uppercase text-[#F4EDE0] group-hover:text-[#FFBC13] hover:underline"
+                                                    >
+                                                        {item.name}
+                                                    </Link>
+                                                    {item.sell_price !== null && (
+                                                        <span className="shrink-0 font-mono text-[11px] font-bold text-[#FFBC13] tabular-nums">
+                                                            {item.sell_price.toLocaleString()}¢
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                                    <RarityBadge rarity={item.rarity} compact />
+                                                    <span className="font-mono text-[10px] uppercase text-[#969184]">
+                                                        {item.item_type}
+                                                    </span>
+                                                    {item.is_weapon && (
+                                                        <span className="bg-[#FFBC13] px-1 py-0.5 font-mono text-[9px] font-bold uppercase text-[#0C0C0B]">
+                                                            ARMS
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
-                                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                                <RarityBadge rarity={item.rarity} compact />
-                                                <span className="font-mono text-[11px] text-[#A89FB5]">
-                                                    {item.item_type}
-                                                </span>
-                                                {item.is_weapon && (
-                                                    <span className="rounded bg-[#FFBC13]/15 px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#FFBC13]">
-                                                        Arms
+                                        </div>
+
+                                        {/* Live Tracker Status Flags */}
+                                        {(item.have_qty > 0 || item.is_needed || item.is_excluded) && (
+                                            <div className="mt-2.5 flex flex-wrap gap-1 font-mono text-[10px] font-bold uppercase">
+                                                {item.is_needed && (
+                                                    <span className="bg-[#FFBC13] px-1.5 py-0.5 text-[#0C0C0B]">
+                                                        NEEDED TOPSIDE
+                                                    </span>
+                                                )}
+                                                {item.have_qty > 0 && (
+                                                    <span className="bg-[#26BF57] px-1.5 py-0.5 text-[#0C0C0B] tabular-nums">
+                                                        STASH ×{item.have_qty}
+                                                    </span>
+                                                )}
+                                                {item.is_excluded && (
+                                                    <span className="border border-[#E62E2D] bg-[#0C0C0B] px-1.5 py-0.5 text-[#E62E2D]">
+                                                        EXCLUDED
                                                     </span>
                                                 )}
                                             </div>
+                                        )}
+
+                                        {item.locations.length > 0 && (
+                                            <div className="mt-2 flex flex-wrap gap-1">
+                                                {item.locations.slice(0, 4).map((loc) => (
+                                                    <LocationPill key={loc} location={loc} />
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase">
+                                            {item.craft_recipe_count > 0 && (
+                                                <span className="border border-[#26BF57]/40 bg-[#121210] px-1.5 py-0.5 text-[#26BF57]">
+                                                    CRAFT:{item.craft_recipe_count}
+                                                </span>
+                                            )}
+                                            {item.recycle_output_count > 0 && (
+                                                <span className="border border-[#00A9E0]/40 bg-[#121210] px-1.5 py-0.5 text-[#00A9E0]">
+                                                    REC→{item.recycle_output_count}
+                                                </span>
+                                            )}
+                                            {item.salvage_output_count > 0 && (
+                                                <span className="border border-[#F37021]/40 bg-[#121210] px-1.5 py-0.5 text-[#F37021]">
+                                                    SALV→{item.salvage_output_count}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
 
-                                    {/* Status Badges */}
-                                    {(item.have_qty > 0 || item.is_needed || item.is_excluded) && (
-                                        <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px] uppercase">
-                                            {item.have_qty > 0 && (
-                                                <span className="rounded border border-[#26BF57]/40 bg-[#26BF57]/12 px-2 py-0.5 text-[#5EE089]">
-                                                    In Stash: {item.have_qty}
-                                                </span>
-                                            )}
-                                            {item.is_needed && (
-                                                <span className="rounded border border-[#FFBC13]/45 bg-[#FFBC13]/15 px-2 py-0.5 text-[#FFD866]">
-                                                    Needed Topside
-                                                </span>
-                                            )}
-                                            {item.is_excluded && (
-                                                <span className="rounded border border-[#E53935]/45 bg-[#E53935]/15 px-2 py-0.5 text-[#FF8A80]">
-                                                    Excluded
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {item.locations.length > 0 && (
-                                        <div className="mt-2.5 flex flex-wrap gap-1">
-                                            {item.locations.slice(0, 4).map((loc) => (
-                                                <LocationPill key={loc} location={loc} />
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#A89FB5]">
-                                        {item.craft_recipe_count > 0 && (
-                                            <span className="rounded bg-[#17161B] px-2 py-0.5 text-[#F58CD0]">
-                                                {item.craft_recipe_count} recipe
-                                                {item.craft_recipe_count === 1 ? '' : 's'}
-                                            </span>
-                                        )}
-                                        {item.recycle_output_count > 0 && (
-                                            <span className="rounded bg-[#17161B] px-2 py-0.5 text-[#5CD0FF]">
-                                                Recycles → {item.recycle_output_count}
-                                            </span>
-                                        )}
-                                        {item.salvage_output_count > 0 && (
-                                            <span className="rounded bg-[#17161B] px-2 py-0.5 text-[#5EE089]">
-                                                Salvages → {item.salvage_output_count}
-                                            </span>
-                                        )}
-                                        {item.sell_price !== null && (
-                                            <span className="ml-auto text-[#FFD15C]">
-                                                {item.sell_price.toLocaleString()} cr
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="mt-3.5 flex items-center gap-1.5 border-t border-[#2B2636] pt-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => quickAddNeed(item)}
-                                        className="flex-1 rounded-lg border border-[#FFBC13]/45 bg-[#FFBC13]/14 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#FFD866] transition hover:bg-[#FFBC13]/25"
-                                    >
-                                        + Need
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => quickAddStash(item.slug)}
-                                        className="flex-1 rounded-lg border border-[#26BF57]/45 bg-[#26BF57]/12 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#5EE089] transition hover:bg-[#26BF57]/22"
-                                    >
-                                        +1 Stash
-                                    </button>
-                                    {!item.is_excluded && (
+                                    <div className="grid grid-cols-3 divide-x divide-[#2F2E28] border-t border-[#2F2E28] bg-[#121210] font-mono text-[10px] font-bold uppercase">
                                         <button
                                             type="button"
-                                            onClick={() => quickExclude(item.slug)}
-                                            className="rounded-lg border border-[#352F42] bg-[#262230] px-2.5 py-1.5 font-mono text-[11px] text-[#A89FB5] transition hover:border-[#E53935]/50 hover:text-[#FF8A80]"
+                                            onClick={() => quickAddNeed(item)}
+                                            className="py-2 text-[#FFBC13] transition hover:bg-[#FFBC13] hover:text-[#0C0C0B]"
                                         >
-                                            Exclude
+                                            + NEED
                                         </button>
-                                    )}
-                                </div>
-                            </article>
-                        ))}
+                                        <button
+                                            type="button"
+                                            onClick={() => quickAddStash(item.slug)}
+                                            className="py-2 text-[#26BF57] transition hover:bg-[#26BF57] hover:text-[#0C0C0B]"
+                                        >
+                                            +1 STASH
+                                        </button>
+                                        {!item.is_excluded ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => quickExclude(item.slug)}
+                                                className="py-2 text-[#969184] transition hover:bg-[#E62E2D] hover:text-[#0C0C0B]"
+                                            >
+                                                EXCL
+                                            </button>
+                                        ) : (
+                                            <Link
+                                                href={`/items/${item.slug}`}
+                                                className="py-2 text-center text-[#969184] transition hover:bg-[#ECE2D0] hover:text-[#0C0C0B]"
+                                            >
+                                                INSPECT
+                                            </Link>
+                                        )}
+                                    </div>
+                                </article>
+                            );
+                        })}
                     </div>
                 )}
             </div>

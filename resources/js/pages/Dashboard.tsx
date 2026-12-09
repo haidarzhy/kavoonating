@@ -5,7 +5,14 @@ import { ItemIcon } from '@/components/ItemIcon';
 import { LootPathList } from '@/components/LootPathList';
 import { TopsideChecker } from '@/components/TopsideChecker';
 import { AppLayout } from '@/layouts/AppLayout';
-import { ARC_ARTWORK, type LootPlan, type SharedPageProps, type TopsideAction, ownerDisplayName } from '@/types/arc';
+import {
+    ARC_ARTWORK,
+    type LootPlan,
+    type SharedPageProps,
+    type TopsideAction,
+    ownerDisplayName,
+    zoneMicroCode,
+} from '@/types/arc';
 
 interface DashboardProps {
     plan: LootPlan;
@@ -15,11 +22,11 @@ interface DashboardProps {
 }
 
 const ACTION_FILTERS: { value: 'all' | TopsideAction; label: string }[] = [
-    { value: 'all', label: 'All Actions' },
-    { value: 'keep_direct', label: 'Direct Need' },
-    { value: 'keep_for_recycle', label: 'Recycle in Speranza' },
-    { value: 'salvage_topside', label: 'Salvage Topside' },
-    { value: 'craft_ingredient', label: 'Craft Ingredient' },
+    { value: 'all', label: 'ALL' },
+    { value: 'keep_direct', label: 'KEEP DIRECT' },
+    { value: 'keep_for_recycle', label: 'RECYCLE SPERANZA' },
+    { value: 'salvage_topside', label: 'SALVAGE TOPSIDE' },
+    { value: 'craft_ingredient', label: 'CRAFT COMP' },
 ];
 
 export default function Dashboard({ plan, ownerFilter, locations, rarities }: DashboardProps) {
@@ -31,10 +38,10 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
     const [expandedSlugs, setExpandedSlugs] = useState<Record<string, boolean>>({});
 
     const ownerTabs = [
-        { value: null, label: 'All Squad' },
-        { value: 'shared', label: 'Shared' },
-        { value: 'raider_1', label: squadSettings?.raider_one_name || 'Raider 1' },
-        { value: 'raider_2', label: squadSettings?.raider_two_name || 'Raider 2' },
+        { value: null, label: 'ALL SQUAD' },
+        { value: 'shared', label: 'SHARED' },
+        { value: 'raider_1', label: (squadSettings?.raider_one_name || 'RAIDER 1').toUpperCase() },
+        { value: 'raider_2', label: (squadSettings?.raider_two_name || 'RAIDER 2').toUpperCase() },
     ];
 
     const availableLocations = useMemo(() => {
@@ -102,64 +109,62 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
     const hasActiveGoals = plan.active_goals.length > 0;
 
     return (
-        <AppLayout title="Topside Loot Plan">
-            <div className="space-y-6">
-                {/* Hero Banner */}
-                <section className="relative overflow-hidden rounded-2xl border border-[#352F42] bg-[#1A1622]">
-                    <img
-                        src={ARC_ARTWORK.heroKeyArt}
-                        alt="ARC Raiders Topside Key Art"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#130918] via-[#130918]/88 to-[#130918]/55" />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#130918] via-transparent to-transparent" />
-                    <img
-                        src={ARC_ARTWORK.stripes}
-                        alt=""
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-0 bottom-0 h-28 w-auto opacity-30 mix-blend-screen"
-                    />
+        <AppLayout title="Topside Manifest">
+            <div className="space-y-5">
+                {/* Mission Briefing Header + Exposed Telemetry Rail */}
+                <section className="arc-frame overflow-hidden">
+                    <div className="relative min-h-[210px] border-b border-[#2F2E28] bg-[#0C0C0B]">
+                        <img
+                            src={ARC_ARTWORK.heroKeyArt}
+                            alt="ARC Raiders Topside Key Art"
+                            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
+                        />
+                        {/* Neutral carbon scrim strictly on left/bottom text edge (zero purple) */}
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C0C0B] via-[#0C0C0B]/88 to-[#0C0C0B]/20" />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C0C0B] via-transparent to-transparent" />
+                        <div className="arc-stripes-v pointer-events-none absolute inset-y-0 left-0 w-1.5" />
 
-                    <div className="relative z-10 p-6 sm:p-8">
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div className="max-w-2xl">
-                                <div className="inline-flex items-center gap-2 rounded-full border border-[#FFBC13]/40 bg-[#130918]/80 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-[#FFBC13]">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[#FFBC13]" />
-                                    Speranza Tactical Loot Planner
-                                </div>
-                                <h1 className="mt-3 font-display text-3xl font-bold tracking-wide uppercase text-[#ECE2D0] sm:text-4xl">
-                                    What to Grab Topside
-                                </h1>
-                                <p className="mt-1.5 text-sm text-[#ECE2D0]/80 sm:text-base">
-                                    Live multi-level crafting, Speranza recycling, and topside salvaging plan for{' '}
-                                    <span className="font-semibold text-[#FFBC13]">
-                                        {squadSettings?.raider_one_name ?? 'Raider 1'} &amp;{' '}
+                        <div className="relative z-10 flex flex-wrap items-end justify-between gap-4 p-5 pl-6 sm:p-7 sm:pl-8">
+                            <div className="max-w-xl">
+                                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em]">
+                                    <span className="bg-[#ECE2D0] px-2 py-0.5 text-[#0C0C0B]">
+                                        OPS.01 // SPERANZA MANIFEST
+                                    </span>
+                                    <span className="text-[#FFBC13]">
+                                        {squadSettings?.raider_one_name ?? 'Raider 1'} +{' '}
                                         {squadSettings?.raider_two_name ?? 'Raider 2'}
                                     </span>
-                                    .
+                                </div>
+                                <h1 className="mt-2.5 font-display text-4xl font-extrabold leading-none tracking-[0.04em] uppercase text-[#F4EDE0] sm:text-5xl">
+                                    TOPSIDE LOOT PLAN
+                                </h1>
+                                <p className="mt-2 font-mono text-xs uppercase tracking-wider text-[#ECE2D0]/80">
+                                    MULTI-LEVEL CRAFTING // SPERANZA RECYCLE // TOPSIDE SALVAGE SOLVER
                                 </p>
                             </div>
 
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <Link
                                     href="/needs"
-                                    className="rounded-lg bg-[#FFBC13] px-4 py-2 font-display text-sm font-bold tracking-wider uppercase text-[#130918] transition hover:bg-[#FFD15C]"
+                                    className="arc-chamfer-sm bg-[#FFBC13] px-4 py-2.5 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0]"
                                 >
-                                    + Track Need / Upgrade
+                                    + TRACK NEED / BENCH
                                 </Link>
                                 <Link
                                     href="/mcp-setup"
-                                    className="rounded-lg border border-[#352F42] bg-[#1E1B24]/90 px-4 py-2 font-display text-sm font-semibold tracking-wider uppercase text-[#ECE2D0] transition hover:border-[#26BF57]/60 hover:text-[#5EE089]"
+                                    className="border border-[#ECE2D0] bg-[#ECE2D0] px-4 py-2 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#FFBC13] hover:border-[#FFBC13]"
                                 >
-                                    Connect MCP
+                                    MCP LINK
                                 </Link>
                             </div>
                         </div>
+                    </div>
 
-                        {/* Owner Filter Pills */}
-                        <div className="mt-5 flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                Squad Filter:
+                    {/* Squad Filter Rail */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2F2E28] bg-[#121210] px-4 py-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#6E6A60]">
+                                FILTER.SQUAD //
                             </span>
                             {ownerTabs.map((tab) => {
                                 const active = (ownerFilter ?? null) === tab.value;
@@ -168,10 +173,10 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                         key={tab.label}
                                         type="button"
                                         onClick={() => switchOwner(tab.value)}
-                                        className={`rounded-lg border px-3 py-1 font-mono text-xs transition ${
+                                        className={`border px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition ${
                                             active
-                                                ? 'border-[#FFBC13] bg-[#FFBC13]/20 font-semibold text-[#FFD866]'
-                                                : 'border-[#352F42] bg-[#130918]/75 text-[#A89FB5] hover:border-[#FFBC13]/40 hover:text-[#ECE2D0]'
+                                                ? 'border-[#FFBC13] bg-[#FFBC13] text-[#0C0C0B]'
+                                                : 'border-[#2F2E28] bg-[#181815] text-[#969184] hover:border-[#ECE2D0]/60 hover:text-[#F4EDE0]'
                                         }`}
                                     >
                                         {tab.label}
@@ -179,95 +184,96 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                 );
                             })}
                         </div>
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#6E6A60]">
+                            DEPTH:{squadSettings?.max_craft_depth ?? 5} // REC:
+                            {squadSettings?.allow_speranza_recycling ? 'ON' : 'OFF'} // SALV:
+                            {squadSettings?.allow_topside_salvaging ? 'ON' : 'OFF'}
+                        </span>
+                    </div>
 
-                        {/* Live Stat Cards */}
-                        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <Link
-                                href="/needs"
-                                className="rounded-xl border border-[#352F42] bg-[#130918]/80 p-3.5 transition hover:border-[#FFBC13]/50"
-                            >
-                                <div className="font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                    Active Goals
-                                </div>
-                                <div className="mt-1 font-mono text-2xl font-bold text-[#FFBC13]">
-                                    {plan.stats.active_goal_count}
-                                </div>
-                                <div className="mt-0.5 text-xs text-[#A89FB5]">
-                                    {plan.stats.direct_need_count} direct material needs
-                                </div>
-                            </Link>
-
-                            <div className="rounded-xl border border-[#352F42] bg-[#130918]/80 p-3.5">
-                                <div className="font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                    Topside Items to Grab
-                                </div>
-                                <div className="mt-1 font-mono text-2xl font-bold text-[#5CD0FF]">
-                                    {plan.stats.topside_target_count}
-                                </div>
-                                <div className="mt-0.5 text-xs text-[#A89FB5]">Direct + craft + salvage sources</div>
+                    {/* Exposed Swiss-Grid Telemetry Rail (4 equal hairline-divided columns) */}
+                    <div className="grid grid-cols-2 divide-x divide-y divide-[#2F2E28] bg-[#181815] sm:grid-cols-4 sm:divide-y-0">
+                        <Link href="/needs" className="group block p-4 transition hover:bg-[#1F1F1B]">
+                            <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-widest text-[#969184]">
+                                <span>01 // ACTIVE GOALS</span>
+                                <span className="h-2 w-2 bg-[#FFBC13]" />
                             </div>
+                            <div className="mt-1.5 font-mono text-3xl font-bold text-[#F4EDE0] tabular-nums group-hover:text-[#FFBC13]">
+                                {String(plan.stats.active_goal_count).padStart(2, '0')}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10px] uppercase text-[#6E6A60] tabular-nums">
+                                {plan.stats.direct_need_count} DIRECT MATERIALS
+                            </div>
+                        </Link>
 
-                            <Link
-                                href="/stash"
-                                className="rounded-xl border border-[#352F42] bg-[#130918]/80 p-3.5 transition hover:border-[#26BF57]/50"
-                            >
-                                <div className="font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                    Ready in Stash
-                                </div>
-                                <div className="mt-1 font-mono text-2xl font-bold text-[#5EE089]">
-                                    {plan.stats.stash_action_count}
-                                </div>
-                                <div className="mt-0.5 text-xs text-[#A89FB5]">Recycle or craft right now</div>
-                            </Link>
-
-                            <Link
-                                href="/needs"
-                                className="rounded-xl border border-[#352F42] bg-[#130918]/80 p-3.5 transition hover:border-[#E53935]/50"
-                            >
-                                <div className="font-mono text-[11px] uppercase tracking-wider text-[#A89FB5]">
-                                    Excluded Items
-                                </div>
-                                <div className="mt-1 font-mono text-2xl font-bold text-[#FF8A80]">
-                                    {plan.stats.excluded_count}
-                                </div>
-                                <div className="mt-0.5 text-xs text-[#A89FB5]">Skipped from topside list</div>
-                            </Link>
+                        <div className="p-4">
+                            <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-widest text-[#969184]">
+                                <span>02 // TOPSIDE TARGETS</span>
+                                <span className="h-2 w-2 bg-[#00A9E0]" />
+                            </div>
+                            <div className="mt-1.5 font-mono text-3xl font-bold text-[#00A9E0] tabular-nums">
+                                {String(plan.stats.topside_target_count).padStart(2, '0')}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10px] uppercase text-[#6E6A60]">
+                                GRAB / RECYCLE / SALVAGE
+                            </div>
                         </div>
+
+                        <Link href="/stash" className="group block p-4 transition hover:bg-[#1F1F1B]">
+                            <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-widest text-[#969184]">
+                                <span>03 // READY IN STASH</span>
+                                <span className="h-2 w-2 bg-[#26BF57]" />
+                            </div>
+                            <div className="mt-1.5 font-mono text-3xl font-bold text-[#26BF57] tabular-nums">
+                                {String(plan.stats.stash_action_count).padStart(2, '0')}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10px] uppercase text-[#6E6A60]">
+                                ACTIONABLE IN SPERANZA
+                            </div>
+                        </Link>
+
+                        <Link href="/needs" className="group block p-4 transition hover:bg-[#1F1F1B]">
+                            <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-widest text-[#969184]">
+                                <span>04 // EXCLUDED</span>
+                                <span className="h-2 w-2 bg-[#E62E2D]" />
+                            </div>
+                            <div className="mt-1.5 font-mono text-3xl font-bold text-[#E62E2D] tabular-nums">
+                                {String(plan.stats.excluded_count).padStart(2, '0')}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10px] uppercase text-[#6E6A60]">SKIPPED TOPSIDE</div>
+                        </Link>
                     </div>
                 </section>
 
-                {/* Instant Topside Raid Checker */}
+                {/* SEC.01 // Instant Topside Raid Checker */}
                 <TopsideChecker />
 
-                {/* Ready in Stash Panel */}
+                {/* SEC.02 // Ready in Stash Panel */}
                 {plan.stash_actions.length > 0 && (
-                    <section className="rounded-2xl border border-[#26BF57]/40 bg-gradient-to-br from-[#26BF57]/10 via-[#1E1B24] to-[#1E1B24] p-5">
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <div className="flex items-center gap-2">
-                                    <span className="h-2.5 w-2.5 rounded-full bg-[#26BF57]" />
-                                    <h2 className="font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                        Ready in Stash — Actionable in Speranza Right Now
-                                    </h2>
-                                </div>
-                                <p className="mt-0.5 text-sm text-[#A89FB5]">
-                                    You already own these items! Recycle them in Speranza or craft them at your benches
-                                    to advance active goals immediately.
-                                </p>
+                    <section className="arc-frame border-[#26BF57]/70">
+                        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#ECE2D0] px-4 py-2 text-[#0C0C0B]">
+                            <div className="flex items-center gap-2.5">
+                                <span className="h-2.5 w-2.5 bg-[#26BF57]" />
+                                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#0C0C0B]/65">
+                                    SEC.02 //
+                                </span>
+                                <h2 className="font-display text-lg font-extrabold tracking-[0.05em] uppercase">
+                                    READY IN STASH — SPERANZA BENCH ACTIONS ({plan.stash_actions.length})
+                                </h2>
                             </div>
                             <Link
                                 href="/stash"
-                                className="rounded-lg border border-[#26BF57]/45 bg-[#26BF57]/15 px-3 py-1.5 font-mono text-xs font-semibold text-[#5EE089] transition hover:bg-[#26BF57]/25"
+                                className="bg-[#0C0C0B] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#FFBC13] transition hover:bg-[#2A2925]"
                             >
-                                Open Stash →
+                                OPEN STASH →
                             </Link>
                         </div>
 
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid divide-y divide-[#2F2E28] md:grid-cols-2 md:divide-x md:divide-y-0">
                             {plan.stash_actions.map((action, idx) => (
                                 <div
                                     key={`${action.item.slug}-${action.action_kind}-${idx}`}
-                                    className="rounded-xl border border-[#352F42] bg-[#17161B]/95 p-4"
+                                    className="border-b border-[#2F2E28] bg-[#181815] p-4 last:border-b-0"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex min-w-0 items-center gap-3">
@@ -277,28 +283,29 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                                 rarity={action.item.rarity}
                                                 size="md"
                                                 isWeapon={action.item.is_weapon}
+                                                qtyBadge={action.available_surplus_qty}
                                             />
                                             <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <Link
-                                                        href={`/items/${action.item.slug}`}
-                                                        className="truncate text-sm font-bold text-[#ECE2D0] hover:text-[#FFBC13] hover:underline"
-                                                    >
-                                                        {action.item.name}
-                                                    </Link>
                                                     <span
-                                                        className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                                                        className={`px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
                                                             action.action_kind === 'craft_now'
-                                                                ? 'border-[#CC3099]/50 bg-[#CC3099]/18 text-[#F58CD0]'
-                                                                : 'border-[#00A9F2]/50 bg-[#00A9F2]/16 text-[#5CD0FF]'
+                                                                ? 'bg-[#26BF57] text-[#0C0C0B]'
+                                                                : 'bg-[#00A9E0] text-[#0C0C0B]'
                                                         }`}
                                                     >
                                                         {action.action_kind === 'craft_now'
-                                                            ? `Craft${action.station ? ` @ ${action.station}` : ''}`
-                                                            : 'Recycle in Speranza'}
+                                                            ? `CRAFT${action.station ? ` // ${action.station}` : ''}`
+                                                            : 'RECYCLE SPERANZA'}
                                                     </span>
+                                                    <Link
+                                                        href={`/items/${action.item.slug}`}
+                                                        className="truncate font-display text-lg font-bold tracking-wide uppercase text-[#F4EDE0] hover:text-[#FFBC13] hover:underline"
+                                                    >
+                                                        {action.item.name}
+                                                    </Link>
                                                 </div>
-                                                <p className="mt-1 text-xs text-[#A89FB5]">{action.description}</p>
+                                                <p className="mt-0.5 text-xs text-[#969184]">{action.description}</p>
                                             </div>
                                         </div>
 
@@ -316,10 +323,10 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                                     { preserveScroll: true },
                                                 )
                                             }
-                                            className="shrink-0 rounded-lg border border-[#352F42] bg-[#262230] px-2.5 py-1 font-mono text-xs text-[#ECE2D0] transition hover:border-[#FFBC13]"
+                                            className="shrink-0 border border-[#3E3D35] bg-[#121210] px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-[#ECE2D0] transition hover:border-[#FFBC13] hover:bg-[#FFBC13] hover:text-[#0C0C0B]"
                                             title="Consume 1 from stash after crafting or recycling"
                                         >
-                                            −1 Used
+                                            −1 USED
                                         </button>
                                     </div>
 
@@ -329,14 +336,14 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                                 <Link
                                                     key={y.item.slug}
                                                     href={`/items/${y.item.slug}`}
-                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#26BF57]/35 bg-[#26BF57]/12 px-2 py-1 text-xs text-[#ECE2D0]"
+                                                    className="inline-flex items-center gap-1.5 border border-[#26BF57]/50 bg-[#121210] px-2 py-1 font-mono text-[11px] text-[#F4EDE0] tabular-nums hover:border-[#FFBC13]"
                                                 >
                                                     <span>{y.item.name}</span>
-                                                    <span className="font-mono text-[11px] font-semibold text-[#5EE089]">
+                                                    <span className="font-bold text-[#26BF57]">
                                                         +{y.total_possible_qty}
                                                     </span>
-                                                    <span className="font-mono text-[10px] text-[#A89FB5]">
-                                                        (need {y.needed_qty})
+                                                    <span className="text-[10px] text-[#6E6A60]">
+                                                        (REQ {y.needed_qty})
                                                     </span>
                                                 </Link>
                                             ))}
@@ -348,60 +355,67 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                     </section>
                 )}
 
-                {/* Empty State when no active goals */}
+                {/* Empty State */}
                 {!hasActiveGoals ? (
-                    <section className="tactical-panel tactical-grid-bg rounded-2xl p-8 text-center">
+                    <section className="arc-frame arc-drafting-grid relative p-8 text-center">
+                        <div className="arc-stripes-h mx-auto mb-4 h-1 w-24" />
                         <div className="mx-auto max-w-xl">
-                            <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-[#FFBC13]/40 bg-[#FFBC13]/12 px-3 py-1 font-mono text-xs uppercase tracking-widest text-[#FFBC13]">
-                                Ready for Deployment
-                            </div>
-                            <h2 className="font-display text-2xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                No Active Goals Tracked Yet
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#FFBC13]">
+                                MANIFEST EMPTY // AWAITING ORDERS
+                            </span>
+                            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                NO ACTIVE SQUAD GOALS TRACKED
                             </h2>
-                            <p className="mt-2 text-sm text-[#A89FB5]">
-                                Add a Workshop Upgrade, a target Weapon tier, or normal-play gear — or paste a
-                                screenshot into Claude / Antigravity / ChatGPT via MCP — and Kavoonating will compute
-                                every single topside item, craft chain, and salvage path automatically.
+                            <p className="mt-2 text-sm text-[#969184]">
+                                Queue a Workshop Station upgrade, a weapon tier, or normal-play gear — or drop a
+                                screenshot into Claude, Antigravity, or ChatGPT via MCP to populate your live topside
+                                manifest.
                             </p>
-                            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                                 <Link
                                     href="/needs"
-                                    className="rounded-lg bg-[#FFBC13] px-5 py-2.5 font-display text-sm font-bold tracking-wider uppercase text-[#130918] transition hover:bg-[#FFD15C]"
+                                    className="arc-chamfer-sm bg-[#FFBC13] px-5 py-2.5 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0]"
                                 >
-                                    Add Workshop Upgrades
+                                    ADD WORKSHOP UPGRADES
                                 </Link>
                                 <Link
                                     href="/catalog?weapons_only=true"
-                                    className="rounded-lg border border-[#352F42] bg-[#262230] px-5 py-2.5 font-display text-sm font-semibold tracking-wider uppercase text-[#ECE2D0] transition hover:border-[#FFBC13]/60"
+                                    className="border border-[#3E3D35] bg-[#121210] px-5 py-2.5 font-display text-sm font-bold tracking-[0.08em] uppercase text-[#F4EDE0] transition hover:border-[#FFBC13] hover:text-[#FFBC13]"
                                 >
-                                    Browse Weapons &amp; Arms
+                                    BROWSE WEAPONS
                                 </Link>
                                 <Link
                                     href="/mcp-setup"
-                                    className="rounded-lg border border-[#26BF57]/45 bg-[#26BF57]/12 px-5 py-2.5 font-display text-sm font-semibold tracking-wider uppercase text-[#5EE089] transition hover:bg-[#26BF57]/20"
+                                    className="border border-[#ECE2D0] bg-[#ECE2D0] px-5 py-2.5 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#FFBC13] hover:border-[#FFBC13]"
                                 >
-                                    Connect MCP (Paste Screenshot)
+                                    CONNECT MCP
                                 </Link>
                             </div>
                         </div>
                     </section>
                 ) : (
                     <>
-                        {/* Active Goals Progress Strip */}
-                        <section className="tactical-panel rounded-2xl p-5">
-                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                <h2 className="font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                    Active Squad Goals ({plan.active_goals.length})
-                                </h2>
+                        {/* SEC.03 // Active Squad Goals Progress Strip */}
+                        <section className="arc-frame">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                                <div className="flex items-center gap-2.5">
+                                    <span className="h-2.5 w-2.5 bg-[#FFBC13]" />
+                                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                        SEC.03 //
+                                    </span>
+                                    <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                        ACTIVE OBJECTIVES ({plan.active_goals.length})
+                                    </h2>
+                                </div>
                                 <Link
                                     href="/needs"
-                                    className="font-mono text-xs text-[#FFBC13] transition hover:underline"
+                                    className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFBC13] hover:underline"
                                 >
-                                    Manage Needs &amp; Upgrades →
+                                    MANAGE NEEDS →
                                 </Link>
                             </div>
 
-                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid divide-y divide-[#2F2E28] sm:grid-cols-2 sm:divide-x lg:grid-cols-3">
                                 {plan.active_goals.map((goal) => {
                                     const pct =
                                         goal.total_required > 0
@@ -410,10 +424,8 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                     return (
                                         <div
                                             key={goal.goal_id}
-                                            className={`rounded-xl border p-3.5 ${
-                                                goal.ready_to_complete
-                                                    ? 'border-[#26BF57]/50 bg-[#26BF57]/10'
-                                                    : 'border-[#352F42] bg-[#17161B]'
+                                            className={`p-3.5 ${
+                                                goal.ready_to_complete ? 'bg-[#26BF57]/10' : 'bg-[#181815]'
                                             }`}
                                         >
                                             <div className="flex items-start gap-3">
@@ -429,21 +441,21 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                                         {goal.item ? (
                                                             <Link
                                                                 href={`/items/${goal.item.slug}`}
-                                                                className="truncate text-sm font-bold text-[#ECE2D0] hover:text-[#FFBC13] hover:underline"
+                                                                className="truncate font-display text-base font-bold tracking-wide uppercase text-[#F4EDE0] hover:text-[#FFBC13] hover:underline"
                                                             >
                                                                 {goal.label}
                                                             </Link>
                                                         ) : (
                                                             <Link
                                                                 href="/needs"
-                                                                className="truncate text-sm font-bold text-[#ECE2D0] hover:text-[#FFBC13] hover:underline"
+                                                                className="truncate font-display text-base font-bold tracking-wide uppercase text-[#F4EDE0] hover:text-[#FFBC13] hover:underline"
                                                             >
                                                                 {goal.label}
                                                             </Link>
                                                         )}
                                                         <PriorityBadge priority={goal.priority} />
                                                     </div>
-                                                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                                    <div className="mt-1 flex flex-wrap items-center gap-1">
                                                         <CategoryBadge category={goal.category} />
                                                         <OwnerBadge owner={goal.owner} settings={squadSettings} />
                                                     </div>
@@ -451,23 +463,24 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                             </div>
 
                                             <div className="mt-3">
-                                                <div className="mb-1 flex items-center justify-between font-mono text-[11px]">
+                                                <div className="mb-1 flex items-center justify-between font-mono text-[10px] uppercase tabular-nums">
                                                     <span
                                                         className={
                                                             goal.ready_to_complete
-                                                                ? 'font-semibold text-[#5EE089]'
-                                                                : 'text-[#A89FB5]'
+                                                                ? 'font-bold text-[#26BF57]'
+                                                                : 'text-[#969184]'
                                                         }
                                                     >
-                                                        {goal.ready_to_complete ? 'READY TO COMPLETE' : 'Progress'}
+                                                        {goal.ready_to_complete ? 'READY TO COMPLETE' : 'COMPLETION'}
                                                     </span>
-                                                    <span className="text-[#ECE2D0]">
-                                                        {goal.total_have}/{goal.total_required} ({pct}%)
+                                                    <span className="font-bold text-[#F4EDE0]">
+                                                        {String(goal.total_have).padStart(2, '0')}/
+                                                        {String(goal.total_required).padStart(2, '0')} [{pct}%]
                                                     </span>
                                                 </div>
-                                                <div className="h-1.5 overflow-hidden rounded-full bg-[#262230]">
+                                                <div className="h-1.5 w-full bg-[#0C0C0B]">
                                                     <div
-                                                        className={`h-full rounded-full transition-all ${
+                                                        className={`h-full ${
                                                             goal.ready_to_complete ? 'bg-[#26BF57]' : 'bg-[#FFBC13]'
                                                         }`}
                                                         style={{ width: `${pct}%` }}
@@ -480,51 +493,51 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                             </div>
                         </section>
 
-                        {/* Topside Shopping List */}
-                        <section className="tactical-panel rounded-2xl p-5">
-                            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                                <div>
-                                    <h2 className="font-display text-xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                        Topside Shopping List ({filteredTargets.length}
+                        {/* SEC.04 // Topside Shopping List */}
+                        <section className="arc-frame">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                                <div className="flex items-center gap-2.5">
+                                    <span className="h-2.5 w-2.5 bg-[#F37021]" />
+                                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                        SEC.04 //
+                                    </span>
+                                    <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                        TOPSIDE SHOPPING MANIFEST ({filteredTargets.length}
                                         {filteredTargets.length !== plan.topside_targets.length
                                             ? ` / ${plan.topside_targets.length}`
                                             : ''}
                                         )
                                     </h2>
-                                    <p className="mt-0.5 text-sm text-[#A89FB5]">
-                                        Every item worth picking up topside — including multi-hop craft ingredients,
-                                        Speranza recyclables, and topside salvageables.
-                                    </p>
                                 </div>
                                 {ownerFilter && (
-                                    <span className="rounded-lg border border-[#FFBC13]/35 bg-[#FFBC13]/12 px-2.5 py-1 font-mono text-xs text-[#FFD15C]">
-                                        Filtered: {ownerDisplayName(ownerFilter, squadSettings)}
+                                    <span className="bg-[#FFBC13] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#0C0C0B]">
+                                        SQUAD: {ownerDisplayName(ownerFilter, squadSettings)}
                                     </span>
                                 )}
                             </div>
 
-                            {/* Filters */}
-                            <div className="space-y-3 rounded-xl border border-[#352F42] bg-[#16131D] p-3.5">
-                                <div className="grid gap-3 md:grid-cols-12">
-                                    <div className="md:col-span-5">
+                            {/* Hardware Filter Bar */}
+                            <div className="space-y-2.5 border-b border-[#2F2E28] bg-[#121210]/70 p-3.5">
+                                <div className="grid gap-2 md:grid-cols-12">
+                                    <div className="md:col-span-4">
                                         <input
                                             type="text"
                                             value={search}
                                             onChange={(event) => setSearch(event.target.value)}
-                                            placeholder="Filter topside items by name, goal, or zone..."
-                                            className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3.5 py-2 text-sm text-[#ECE2D0] placeholder:text-[#A89FB5]/60 focus:border-[#FFBC13] focus:outline-none"
+                                            placeholder="FILTER MANIFEST BY NAME, GOAL, ZONE..."
+                                            className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-3 py-1.5 font-mono text-xs text-[#F4EDE0] placeholder:text-[#6E6A60] focus:border-[#FFBC13] focus:outline-none"
                                         />
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-1.5 md:col-span-5">
+                                    <div className="flex flex-wrap items-center gap-1 md:col-span-6">
                                         {ACTION_FILTERS.map((af) => (
                                             <button
                                                 key={af.value}
                                                 type="button"
                                                 onClick={() => setSelectedAction(af.value)}
-                                                className={`rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition ${
+                                                className={`border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
                                                     selectedAction === af.value
-                                                        ? 'border-[#FFBC13] bg-[#FFBC13]/18 font-semibold text-[#FFD866]'
-                                                        : 'border-[#352F42] bg-[#1E1B24] text-[#A89FB5] hover:text-[#ECE2D0]'
+                                                        ? 'border-[#ECE2D0] bg-[#ECE2D0] text-[#0C0C0B]'
+                                                        : 'border-[#2F2E28] bg-[#181815] text-[#969184] hover:border-[#ECE2D0]/50 hover:text-[#F4EDE0]'
                                                 }`}
                                             >
                                                 {af.label}
@@ -535,12 +548,12 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                         <select
                                             value={selectedRarity}
                                             onChange={(event) => setSelectedRarity(event.target.value)}
-                                            className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2 font-mono text-xs text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                            className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-1.5 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                                         >
-                                            <option value="all">All Rarities</option>
+                                            <option value="all">ALL RARITIES</option>
                                             {rarities.map((rarity) => (
                                                 <option key={rarity} value={rarity}>
-                                                    {rarity}
+                                                    {rarity.toUpperCase()}
                                                 </option>
                                             ))}
                                         </select>
@@ -548,20 +561,20 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                 </div>
 
                                 {availableLocations.length > 0 && (
-                                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#A89FB5]">
-                                            Loot Zones:
+                                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                        <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#6E6A60]">
+                                            ZONES //
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => setSelectedLocation('all')}
-                                            className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase transition ${
+                                            className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase transition ${
                                                 selectedLocation === 'all'
-                                                    ? 'border-[#00A9F2] bg-[#00A9F2]/20 text-[#5CD0FF]'
-                                                    : 'border-[#352F42] bg-[#1E1B24] text-[#A89FB5] hover:text-[#ECE2D0]'
+                                                    ? 'border-[#00A9E0] bg-[#00A9E0] text-[#0C0C0B]'
+                                                    : 'border-[#2F2E28] bg-[#181815] text-[#969184] hover:text-[#F4EDE0]'
                                             }`}
                                         >
-                                            All Zones
+                                            ALL
                                         </button>
                                         {availableLocations.map((loc) => (
                                             <button
@@ -570,10 +583,10 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                                 onClick={() =>
                                                     setSelectedLocation((prev) => (prev === loc ? 'all' : loc))
                                                 }
-                                                className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase transition ${
+                                                className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase transition ${
                                                     selectedLocation === loc
-                                                        ? 'border-[#00A9F2] bg-[#00A9F2]/20 text-[#5CD0FF]'
-                                                        : 'border-[#352F42] bg-[#1E1B24] text-[#A89FB5] hover:text-[#ECE2D0]'
+                                                        ? 'border-[#00A9E0] bg-[#00A9E0] text-[#0C0C0B]'
+                                                        : 'border-[#2F2E28] bg-[#181815] text-[#969184] hover:text-[#F4EDE0]'
                                                 }`}
                                             >
                                                 {loc}
@@ -584,17 +597,20 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                             </div>
 
                             {filteredTargets.length === 0 ? (
-                                <div className="mt-4 rounded-xl border border-dashed border-[#352F42] p-8 text-center text-sm text-[#A89FB5]">
-                                    No topside targets match your current filter selection.
+                                <div className="p-8 text-center font-mono text-xs uppercase tracking-wider text-[#969184]">
+                                    NO TOPSIDE TARGETS MATCH CURRENT FILTER.
                                 </div>
                             ) : (
-                                <div className="mt-4 space-y-3">
+                                <div className="divide-y divide-[#2F2E28]">
                                     {filteredTargets.map((target) => {
                                         const isExpanded = expandedSlugs[target.item.slug] ?? false;
+                                        const primaryZone = target.item.locations[0]
+                                            ? zoneMicroCode(target.item.locations[0])
+                                            : null;
                                         return (
                                             <div
                                                 key={target.item.slug}
-                                                className="rounded-xl border border-[#352F42] bg-[#17161B] p-4 transition hover:border-[#4D445E]"
+                                                className="bg-[#181815] p-3.5 transition hover:bg-[#1F1F1B]"
                                             >
                                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                                     <div className="flex min-w-0 items-start gap-3">
@@ -604,78 +620,72 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                                             rarity={target.item.rarity}
                                                             size="md"
                                                             isWeapon={target.item.is_weapon}
+                                                            qtyBadge={target.have_qty > 0 ? target.have_qty : null}
+                                                            zoneCode={primaryZone}
                                                         />
                                                         <div className="min-w-0">
                                                             <div className="flex flex-wrap items-center gap-2">
+                                                                <ActionBadge action={target.best_action} compact />
                                                                 <Link
                                                                     href={`/items/${target.item.slug}`}
-                                                                    className="text-base font-bold text-[#ECE2D0] hover:text-[#FFBC13] hover:underline"
+                                                                    className="font-display text-lg font-bold tracking-wide uppercase text-[#F4EDE0] hover:text-[#FFBC13] hover:underline"
                                                                 >
                                                                     {target.item.name}
                                                                 </Link>
                                                                 <RarityBadge rarity={target.item.rarity} compact />
-                                                                <ActionBadge action={target.best_action} compact />
                                                                 <PriorityBadge priority={target.highest_priority} />
                                                             </div>
 
-                                                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                                                <span className="font-mono text-[11px] text-[#A89FB5]">
+                                                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                                                <span className="font-mono text-[10px] uppercase text-[#6E6A60]">
                                                                     {target.item.item_type}
                                                                 </span>
                                                                 {target.item.locations.map((loc) => (
                                                                     <LocationPill key={loc} location={loc} />
                                                                 ))}
-                                                            </div>
-
-                                                            {target.goal_labels.length > 0 && (
-                                                                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-                                                                    <span className="font-mono text-[10px] uppercase text-[#A89FB5]">
-                                                                        Feeds:
+                                                                {target.goal_labels.slice(0, 3).map((label) => (
+                                                                    <span
+                                                                        key={label}
+                                                                        className="border border-[#FFBC13]/45 bg-[#0C0C0B] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#FFBC13]"
+                                                                    >
+                                                                        → {label}
                                                                     </span>
-                                                                    {target.goal_labels.slice(0, 4).map((label) => (
-                                                                        <span
-                                                                            key={label}
-                                                                            className="rounded border border-[#FFBC13]/25 bg-[#FFBC13]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#FFD15C]"
-                                                                        >
-                                                                            {label}
-                                                                        </span>
-                                                                    ))}
-                                                                    {target.goal_labels.length > 4 && (
-                                                                        <span className="font-mono text-[10px] text-[#A89FB5]">
-                                                                            +{target.goal_labels.length - 4} more
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            )}
+                                                                ))}
+                                                                {target.goal_labels.length > 3 && (
+                                                                    <span className="font-mono text-[10px] text-[#969184]">
+                                                                        +{target.goal_labels.length - 3}
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     </div>
 
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="rounded-lg border border-[#352F42] bg-[#1E1B24] px-2.5 py-1 font-mono text-xs text-[#ECE2D0]">
-                                                            Have {target.have_qty}
+                                                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums">
+                                                        <span className="border border-[#3E3D35] bg-[#121210] px-2.5 py-1 text-[#F4EDE0]">
+                                                            {String(target.have_qty).padStart(2, '0')}
                                                             {target.direct_required_qty > 0
-                                                                ? ` / Need ${target.direct_required_qty}`
-                                                                : ''}
+                                                                ? ` / ${String(target.direct_required_qty).padStart(2, '0')}`
+                                                                : ' IN STASH'}
                                                         </span>
                                                         <button
                                                             type="button"
                                                             onClick={() => quickAddToStash(target.item.slug)}
-                                                            className="rounded-lg border border-[#26BF57]/45 bg-[#26BF57]/15 px-2.5 py-1 font-mono text-xs font-semibold text-[#5EE089] transition hover:bg-[#26BF57]/25"
+                                                            className="border border-[#26BF57] bg-[#26BF57] px-2.5 py-1 font-bold text-[#0C0C0B] transition hover:border-[#F4EDE0] hover:bg-[#F4EDE0]"
                                                         >
-                                                            +1 Stash
+                                                            +1
                                                         </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => quickExclude(target.item.slug)}
-                                                            className="rounded-lg border border-[#352F42] bg-[#262230] px-2.5 py-1 font-mono text-xs text-[#A89FB5] transition hover:border-[#E53935]/50 hover:text-[#FF8A80]"
+                                                            className="border border-[#3E3D35] bg-[#121210] px-2.5 py-1 text-[#969184] transition hover:border-[#E62E2D] hover:text-[#E62E2D]"
                                                         >
-                                                            Exclude
+                                                            EXCL
                                                         </button>
                                                     </div>
                                                 </div>
 
                                                 {target.paths.length > 0 && (
-                                                    <div className="mt-3 border-t border-[#282334] pt-2.5">
+                                                    <div className="mt-2.5 min-w-0 border-t border-[#262520] pt-2">
                                                         <button
                                                             type="button"
                                                             onClick={() =>
@@ -684,22 +694,23 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                                                                     [target.item.slug]: !isExpanded,
                                                                 }))
                                                             }
-                                                            className="inline-flex items-center gap-2 font-mono text-xs text-[#FFBC13] transition hover:underline"
+                                                            className="flex max-w-full min-w-0 items-center gap-2 text-left font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFBC13] transition hover:underline"
                                                         >
-                                                            <span>{isExpanded ? '▾' : '▸'}</span>
-                                                            <span>
-                                                                {isExpanded ? 'Hide' : 'Show'} {target.paths.length}{' '}
-                                                                Craft &amp; Salvage Path
-                                                                {target.paths.length === 1 ? '' : 's'}
+                                                            <span className="shrink-0">
+                                                                {isExpanded ? '[-]' : '[+]'}
+                                                            </span>
+                                                            <span className="shrink-0">
+                                                                {target.paths.length} PATH
+                                                                {target.paths.length === 1 ? '' : 'S'}
                                                             </span>
                                                             {!isExpanded && target.paths[0] && (
-                                                                <span className="hidden truncate font-sans text-xs text-[#A89FB5] sm:inline">
+                                                                <span className="hidden min-w-0 truncate font-sans text-xs font-normal normal-case tracking-normal text-[#969184] sm:inline">
                                                                     — {target.paths[0].summary}
                                                                 </span>
                                                             )}
                                                         </button>
                                                         {isExpanded && (
-                                                            <div className="mt-2.5">
+                                                            <div className="mt-2">
                                                                 <LootPathList paths={target.paths} />
                                                             </div>
                                                         )}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ItemIcon } from '@/components/ItemIcon';
 import { RarityBadge } from '@/components/Badges';
+import { ItemIcon } from '@/components/ItemIcon';
 import type { ItemSummary } from '@/types/arc';
 
 interface ItemPickerProps {
@@ -19,7 +19,7 @@ interface ApiItemsResponse {
 }
 
 export function ItemPicker({
-    placeholder = 'Search any ARC Raiders item, material, or weapon...',
+    placeholder = 'SEARCH ITEM, MATERIAL, OR WEAPON...',
     selected = null,
     onSelect,
     onClear,
@@ -95,7 +95,7 @@ export function ItemPicker({
                     }
                     setLoading(false);
                 });
-        }, 150);
+        }, 140);
 
         return () => {
             window.clearTimeout(timer);
@@ -118,7 +118,7 @@ export function ItemPicker({
         <div ref={containerRef} className={`relative ${className}`}>
             <div className="relative flex items-center">
                 {selected && !clearOnSelect && (
-                    <div className="pointer-events-none absolute left-2.5 flex items-center">
+                    <div className="pointer-events-none absolute left-2 flex items-center">
                         <ItemIcon
                             src={selected.image_url}
                             alt={selected.name}
@@ -162,8 +162,8 @@ export function ItemPicker({
                             setOpen(false);
                         }
                     }}
-                    className={`w-full rounded-lg border border-[#352F42] bg-[#130918] py-2.5 pr-9 text-sm text-[#ECE2D0] placeholder:text-[#A89FB5]/60 focus:border-[#FFBC13] focus:ring-1 focus:ring-[#FFBC13]/40 focus:outline-none ${
-                        selected && !clearOnSelect ? 'pl-12' : 'pl-3.5'
+                    className={`w-full border border-[#3E3D35] bg-[#0C0C0B] py-2 pr-8 font-mono text-xs text-[#F4EDE0] placeholder:text-[#6E6A60] focus:border-[#FFBC13] focus:outline-none ${
+                        selected && !clearOnSelect ? 'pl-11' : 'pl-3'
                     }`}
                 />
                 {(query.length > 0 || selected) && (
@@ -175,23 +175,25 @@ export function ItemPicker({
                             onClear?.();
                         }}
                         aria-label="Clear search"
-                        className="absolute right-2.5 rounded p-1 text-xs text-[#A89FB5] transition hover:bg-[#262230] hover:text-[#ECE2D0]"
+                        className="absolute right-2 px-1.5 py-0.5 font-mono text-xs text-[#969184] transition hover:bg-[#1F1F1B] hover:text-[#F4EDE0]"
                     >
-                        ✕
+                        ×
                     </button>
                 )}
             </div>
 
             {open && query.trim().length > 0 && (
-                <div className="absolute z-40 mt-1.5 max-h-80 w-full overflow-y-auto rounded-xl border border-[#453D56] bg-[#1A1721] shadow-2xl">
+                <div className="absolute z-40 mt-1 max-h-80 w-full overflow-y-auto border border-[#ECE2D0]/40 bg-[#121210]">
                     {loading ? (
-                        <div className="px-4 py-3 font-mono text-xs text-[#A89FB5]">Scanning Speranza catalog...</div>
+                        <div className="px-3 py-2.5 font-mono text-[11px] uppercase tracking-wider text-[#969184]">
+                            SCANNING CATALOG...
+                        </div>
                     ) : results.length === 0 ? (
-                        <div className="px-4 py-3 text-xs text-[#A89FB5]">
-                            No items matched <span className="font-mono text-[#ECE2D0]">"{query.trim()}"</span>.
+                        <div className="px-3 py-2.5 font-mono text-[11px] text-[#969184]">
+                            NO MATCH FOR <span className="text-[#F4EDE0]">&quot;{query.trim()}&quot;</span>
                         </div>
                     ) : (
-                        <ul className="divide-y divide-[#2B2636]">
+                        <ul className="divide-y divide-[#2F2E28]">
                             {results.map((item, idx) => (
                                 <li key={item.slug}>
                                     <button
@@ -199,7 +201,7 @@ export function ItemPicker({
                                         onMouseEnter={() => setActiveIndex(idx)}
                                         onClick={() => chooseItem(item)}
                                         className={`flex w-full items-center gap-3 px-3 py-2 text-left transition ${
-                                            idx === activeIndex ? 'bg-[#2A2438]' : 'hover:bg-[#24202E]'
+                                            idx === activeIndex ? 'bg-[#2A2925]' : 'hover:bg-[#1F1F1B]'
                                         }`}
                                     >
                                         <ItemIcon
@@ -211,20 +213,20 @@ export function ItemPicker({
                                         />
                                         <div className="min-w-0 flex-1">
                                             <div className="flex items-center gap-2">
-                                                <span className="truncate text-sm font-semibold text-[#ECE2D0]">
+                                                <span className="truncate text-sm font-semibold text-[#F4EDE0]">
                                                     {item.name}
                                                 </span>
                                                 {item.is_weapon && (
-                                                    <span className="rounded bg-[#FFBC13]/15 px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#FFBC13]">
-                                                        Weapon
+                                                    <span className="bg-[#FFBC13] px-1 py-0.5 font-mono text-[9px] font-bold uppercase text-[#0C0C0B]">
+                                                        ARMS
                                                     </span>
                                                 )}
                                             </div>
-                                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#A89FB5]">
+                                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase text-[#969184]">
                                                 <span>{item.item_type}</span>
                                                 {item.locations.length > 0 && (
-                                                    <span className="font-mono text-[10px] text-[#A89FB5]/75">
-                                                        · {item.locations.slice(0, 3).join(', ')}
+                                                    <span className="text-[#6E6A60]">
+                                                        // {item.locations.slice(0, 3).join(', ')}
                                                     </span>
                                                 )}
                                             </div>

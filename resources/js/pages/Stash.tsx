@@ -11,6 +11,7 @@ import {
     type OwnerKey,
     type SharedPageProps,
     type StashAction,
+    zoneMicroCode,
 } from '@/types/arc';
 
 interface StashProps {
@@ -123,37 +124,43 @@ export default function Stash({ inventory, stashActions }: StashProps) {
     const totalUnits = useMemo(() => inventory.reduce((sum, r) => sum + r.quantity, 0), [inventory]);
 
     return (
-        <AppLayout title="Speranza Stash">
-            <div className="space-y-6">
-                {/* Banner */}
-                <section className="relative overflow-hidden rounded-2xl border border-[#352F42] bg-[#1A1622]">
+        <AppLayout title="Stash.DB">
+            <div className="space-y-5">
+                {/* Framed Dossier Header */}
+                <section className="arc-frame relative overflow-hidden">
                     <img
                         src={ARC_ARTWORK.feature2}
-                        alt="ARC Raiders Stash Banner"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+                        alt="ARC Raiders Stash Ledger"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 grayscale contrast-125"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#130918] via-[#130918]/90 to-[#130918]/65" />
-                    <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 p-6">
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C0C0B] via-[#0C0C0B]/92 to-[#0C0C0B]/40" />
+                    <div className="arc-stripes-v pointer-events-none absolute inset-y-0 left-0 w-1.5" />
+
+                    <div className="relative z-10 flex flex-wrap items-end justify-between gap-4 p-5 pl-6 sm:p-6 sm:pl-7">
                         <div>
-                            <span className="font-mono text-[11px] uppercase tracking-widest text-[#FFBC13]">
-                                Speranza Inventory Ledger
+                            <span className="bg-[#ECE2D0] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#0C0C0B]">
+                                STASH.DB // SPERANZA INVENTORY
                             </span>
-                            <h1 className="mt-1 font-display text-3xl font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Squad Stash
+                            <h1 className="mt-2 font-display text-3xl font-extrabold leading-none tracking-[0.04em] uppercase text-[#F4EDE0] sm:text-4xl">
+                                SQUAD STASH LEDGER
                             </h1>
-                            <p className="mt-1 text-sm text-[#A89FB5]">
-                                Track what you have — or paste a stash screenshot into Claude / Antigravity / ChatGPT
-                                via MCP to sync in bulk!
+                            <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-[#969184]">
+                                LIVE INVENTORY COUNTS // BULK SYNC VIA MCP SCREENSHOTS
                             </p>
                         </div>
-                        <div className="flex gap-3">
-                            <div className="rounded-xl border border-[#352F42] bg-[#130918]/85 px-4 py-2.5 text-right">
-                                <div className="font-mono text-[10px] uppercase text-[#A89FB5]">Tracked Stacks</div>
-                                <div className="font-mono text-xl font-bold text-[#FFBC13]">{inventory.length}</div>
+
+                        <div className="flex divide-x divide-[#2F2E28] border border-[#2F2E28] bg-[#0C0C0B]">
+                            <div className="px-4 py-2 text-right">
+                                <div className="font-mono text-[10px] uppercase text-[#6E6A60]">STACKS</div>
+                                <div className="font-mono text-2xl font-bold text-[#FFBC13] tabular-nums">
+                                    {String(inventory.length).padStart(2, '0')}
+                                </div>
                             </div>
-                            <div className="rounded-xl border border-[#352F42] bg-[#130918]/85 px-4 py-2.5 text-right">
-                                <div className="font-mono text-[10px] uppercase text-[#A89FB5]">Total Units</div>
-                                <div className="font-mono text-xl font-bold text-[#ECE2D0]">{totalUnits}</div>
+                            <div className="px-4 py-2 text-right">
+                                <div className="font-mono text-[10px] uppercase text-[#6E6A60]">UNITS</div>
+                                <div className="font-mono text-2xl font-bold text-[#F4EDE0] tabular-nums">
+                                    {String(totalUnits).padStart(2, '0')}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -161,39 +168,40 @@ export default function Stash({ inventory, stashActions }: StashProps) {
 
                 {/* Ready in Stash Actions */}
                 {stashActions.length > 0 && (
-                    <section className="rounded-2xl border border-[#26BF57]/40 bg-gradient-to-r from-[#26BF57]/12 via-[#1E1B24] to-[#1E1B24] p-5">
-                        <div className="mb-3 flex items-center gap-2">
-                            <span className="h-2.5 w-2.5 rounded-full bg-[#26BF57]" />
-                            <h2 className="font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
-                                Ready in Stash ({stashActions.length} actionable right now)
+                    <section className="arc-frame border-[#26BF57]/70">
+                        <div className="flex items-center gap-2.5 bg-[#ECE2D0] px-4 py-2 text-[#0C0C0B]">
+                            <span className="h-2.5 w-2.5 bg-[#26BF57]" />
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#0C0C0B]/65">
+                                SEC.01 //
+                            </span>
+                            <h2 className="font-display text-lg font-extrabold tracking-[0.05em] uppercase">
+                                READY IN STASH ({stashActions.length} ACTIONABLE RIGHT NOW)
                             </h2>
                         </div>
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid divide-y divide-[#2F2E28] md:grid-cols-2 md:divide-x md:divide-y-0">
                             {stashActions.map((action, idx) => (
-                                <div
-                                    key={`${action.item.slug}-${idx}`}
-                                    className="flex items-start justify-between gap-3 rounded-xl border border-[#352F42] bg-[#17161B] p-3.5"
-                                >
-                                    <div className="flex min-w-0 items-start gap-3">
+                                <div key={`${action.item.slug}-${idx}`} className="bg-[#181815] p-3.5">
+                                    <div className="flex items-start gap-3">
                                         <ItemIcon
                                             src={action.item.image_url}
                                             alt={action.item.name}
                                             rarity={action.item.rarity}
                                             size="sm"
+                                            qtyBadge={action.available_surplus_qty}
                                         />
-                                        <div className="min-w-0">
+                                        <div className="min-w-0 flex-1">
                                             <Link
                                                 href={`/items/${action.item.slug}`}
-                                                className="text-sm font-bold text-[#ECE2D0] hover:text-[#FFBC13]"
+                                                className="font-display text-base font-bold tracking-wide uppercase text-[#F4EDE0] hover:text-[#FFBC13]"
                                             >
                                                 {action.item.name}
                                             </Link>
-                                            <p className="mt-0.5 text-xs text-[#A89FB5]">{action.description}</p>
+                                            <p className="mt-0.5 text-xs text-[#969184]">{action.description}</p>
                                             <div className="mt-2 flex flex-wrap gap-1.5">
                                                 {action.yields.map((y) => (
                                                     <span
                                                         key={y.item.slug}
-                                                        className="rounded border border-[#26BF57]/35 bg-[#26BF57]/12 px-2 py-0.5 font-mono text-[11px] text-[#5EE089]"
+                                                        className="border border-[#26BF57]/50 bg-[#121210] px-2 py-0.5 font-mono text-[11px] font-bold text-[#26BF57] tabular-nums"
                                                     >
                                                         +{y.total_possible_qty} {y.item.name}
                                                     </span>
@@ -208,15 +216,22 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                 )}
 
                 {/* Quick Add to Stash */}
-                <section className="tactical-panel rounded-2xl p-5">
-                    <h2 className="font-display text-lg font-bold tracking-wide uppercase text-[#ECE2D0]">
-                        Quick Add / Update Stash
-                    </h2>
-                    <form onSubmit={submitAdd} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                <section className="arc-frame">
+                    <div className="flex items-center gap-2.5 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                        <span className="h-2.5 w-2.5 bg-[#FFBC13]" />
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                            SEC.02 //
+                        </span>
+                        <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                            QUICK ADD / UPDATE STASH
+                        </h2>
+                    </div>
+
+                    <form onSubmit={submitAdd} className="grid gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-12">
                         <div className="sm:col-span-2 lg:col-span-4">
                             <ItemPicker
                                 selected={selectedItem}
-                                placeholder="Search item to add to stash..."
+                                placeholder="SEARCH ITEM TO ADD TO STASH..."
                                 onSelect={(item) => {
                                     setSelectedItem(item);
                                     addForm.setData('item_slug', item.slug);
@@ -231,21 +246,25 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                             <select
                                 value={addForm.data.owner}
                                 onChange={(event) => addForm.setData('owner', event.target.value as OwnerKey)}
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2.5 text-sm text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="shared">Shared Squad</option>
-                                <option value="raider_1">{squadSettings?.raider_one_name ?? 'Raider 1'}</option>
-                                <option value="raider_2">{squadSettings?.raider_two_name ?? 'Raider 2'}</option>
+                                <option value="shared">SHARED SQUAD</option>
+                                <option value="raider_1">
+                                    {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                </option>
+                                <option value="raider_2">
+                                    {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                </option>
                             </select>
                         </div>
                         <div className="lg:col-span-2">
                             <select
                                 value={addForm.data.mode}
                                 onChange={(event) => addForm.setData('mode', event.target.value as 'set' | 'delta')}
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2.5 text-sm text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="delta">Add (+)</option>
-                                <option value="set">Set Exact (=)</option>
+                                <option value="delta">ADD (+)</option>
+                                <option value="set">SET EXACT (=)</option>
                             </select>
                         </div>
                         <div className="lg:col-span-1">
@@ -256,16 +275,16 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                                 onChange={(event) =>
                                     addForm.setData('quantity', Math.max(1, Number(event.target.value) || 1))
                                 }
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2.5 font-mono text-sm text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-2 font-mono text-xs text-[#F4EDE0] tabular-nums focus:border-[#FFBC13] focus:outline-none"
                             />
                         </div>
                         <div className="lg:col-span-3">
                             <button
                                 type="submit"
                                 disabled={addForm.processing || !addForm.data.item_slug}
-                                className="w-full rounded-lg bg-[#FFBC13] px-4 py-2.5 font-display text-sm font-bold tracking-wider uppercase text-[#130918] transition hover:bg-[#FFD15C] disabled:opacity-45"
+                                className="arc-chamfer-sm w-full bg-[#FFBC13] px-4 py-2 font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#F4EDE0] disabled:opacity-45"
                             >
-                                {addForm.processing ? 'Saving...' : 'Save to Stash'}
+                                {addForm.processing ? 'WRITING...' : 'COMMIT TO STASH'}
                             </button>
                         </div>
                         <div className="sm:col-span-2 lg:col-span-12">
@@ -273,53 +292,57 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                                 type="text"
                                 value={addForm.data.notes}
                                 onChange={(event) => addForm.setData('notes', event.target.value)}
-                                placeholder="Optional note (e.g. 'Keep for Gunsmith Lv 3')"
-                                className="w-full rounded-lg border border-[#352F42] bg-[#130918] px-3.5 py-2 text-sm text-[#ECE2D0] placeholder:text-[#A89FB5]/55 focus:border-[#FFBC13] focus:outline-none"
+                                placeholder="OPTIONAL NOTE (E.G. RESERVED FOR GUNSMITH LV3)..."
+                                className="w-full border border-[#3E3D35] bg-[#0C0C0B] px-3 py-1.5 font-mono text-xs text-[#F4EDE0] placeholder:text-[#6E6A60] focus:border-[#FFBC13] focus:outline-none"
                             />
                         </div>
                     </form>
                 </section>
 
-                {/* Stash Table / Cards */}
-                <section className="tactical-panel rounded-2xl p-5">
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                {/* Stash Table / Ledger */}
+                <section className="arc-frame">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
                         <div className="flex flex-wrap items-center gap-2">
                             <input
                                 type="text"
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
-                                placeholder="Filter stash..."
-                                className="w-56 rounded-lg border border-[#352F42] bg-[#130918] px-3.5 py-2 text-sm text-[#ECE2D0] placeholder:text-[#A89FB5]/55 focus:border-[#FFBC13] focus:outline-none"
+                                placeholder="FILTER STASH..."
+                                className="w-52 border border-[#3E3D35] bg-[#0C0C0B] px-3 py-1.5 font-mono text-xs text-[#F4EDE0] placeholder:text-[#6E6A60] focus:border-[#FFBC13] focus:outline-none"
                             />
                             <select
                                 value={ownerFilter}
                                 onChange={(event) => setOwnerFilter(event.target.value as 'all' | OwnerKey)}
-                                className="rounded-lg border border-[#352F42] bg-[#130918] px-3 py-2 font-mono text-xs text-[#ECE2D0] focus:border-[#FFBC13] focus:outline-none"
+                                className="border border-[#3E3D35] bg-[#0C0C0B] px-2.5 py-1.5 font-mono text-xs uppercase text-[#F4EDE0] focus:border-[#FFBC13] focus:outline-none"
                             >
-                                <option value="all">All Owners</option>
-                                <option value="shared">Shared Squad</option>
-                                <option value="raider_1">{squadSettings?.raider_one_name ?? 'Raider 1'}</option>
-                                <option value="raider_2">{squadSettings?.raider_two_name ?? 'Raider 2'}</option>
+                                <option value="all">ALL OWNERS</option>
+                                <option value="shared">SHARED</option>
+                                <option value="raider_1">
+                                    {(squadSettings?.raider_one_name ?? 'Raider 1').toUpperCase()}
+                                </option>
+                                <option value="raider_2">
+                                    {(squadSettings?.raider_two_name ?? 'Raider 2').toUpperCase()}
+                                </option>
                             </select>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-1">
                             {(
                                 [
-                                    ['all', 'All'],
-                                    ['needed', 'Needed'],
-                                    ['recycle', 'Recycle for Goal'],
-                                    ['surplus', 'Surplus'],
+                                    ['all', 'ALL'],
+                                    ['needed', 'NEEDED'],
+                                    ['recycle', 'RECYCLE'],
+                                    ['surplus', 'SURPLUS'],
                                 ] as [VerdictFilter, string][]
                             ).map(([value, label]) => (
                                 <button
                                     key={value}
                                     type="button"
                                     onClick={() => setVerdictFilter(value)}
-                                    className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs transition ${
+                                    className={`border px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
                                         verdictFilter === value
-                                            ? 'border-[#FFBC13] bg-[#FFBC13]/18 font-semibold text-[#FFD866]'
-                                            : 'border-[#352F42] bg-[#17161B] text-[#A89FB5] hover:text-[#ECE2D0]'
+                                            ? 'border-[#ECE2D0] bg-[#ECE2D0] text-[#0C0C0B]'
+                                            : 'border-[#2F2E28] bg-[#181815] text-[#969184] hover:text-[#F4EDE0]'
                                     }`}
                                 >
                                     {label}
@@ -329,19 +352,20 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                     </div>
 
                     {filteredInventory.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-[#352F42] p-8 text-center text-sm text-[#A89FB5]">
+                        <div className="p-8 text-center font-mono text-xs uppercase tracking-wider text-[#969184]">
                             {inventory.length === 0
-                                ? 'Your Speranza stash is empty. Add items above or sync from a screenshot via MCP!'
-                                : 'No stash entries match your current filters.'}
+                                ? 'STASH EMPTY. ADD ITEMS ABOVE OR SYNC FROM A SCREENSHOT VIA MCP.'
+                                : 'NO STASH ENTRIES MATCH CURRENT FILTERS.'}
                         </div>
                     ) : (
-                        <div className="space-y-2.5">
+                        <div className="divide-y divide-[#2F2E28]">
                             {filteredInventory.map((row) => {
                                 const draft = qtyDrafts[row.id] ?? String(row.quantity);
+                                const primaryZone = row.item.locations[0] ? zoneMicroCode(row.item.locations[0]) : null;
                                 return (
                                     <div
                                         key={row.id}
-                                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#352F42] bg-[#17161B] p-3.5 transition hover:border-[#4D445E]"
+                                        className="flex flex-wrap items-center justify-between gap-3 bg-[#181815] p-3.5 transition hover:bg-[#1F1F1B]"
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-3">
                                             <ItemIcon
@@ -350,38 +374,40 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                                                 rarity={row.item.rarity}
                                                 size="md"
                                                 isWeapon={row.item.is_weapon}
+                                                qtyBadge={row.quantity}
+                                                zoneCode={primaryZone}
                                             />
                                             <div className="min-w-0">
-                                                <div className="flex flex-wrap items-center gap-2">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <ActionBadge action={row.verdict} compact />
                                                     <Link
                                                         href={`/items/${row.item.slug}`}
-                                                        className="truncate text-sm font-bold text-[#ECE2D0] hover:text-[#FFBC13] hover:underline"
+                                                        className="truncate font-display text-lg font-bold tracking-wide uppercase text-[#F4EDE0] hover:text-[#FFBC13] hover:underline"
                                                     >
                                                         {row.item.name}
                                                     </Link>
                                                     <RarityBadge rarity={row.item.rarity} compact />
                                                     <OwnerBadge owner={row.owner} settings={squadSettings} />
-                                                    <ActionBadge action={row.verdict} compact />
                                                 </div>
-                                                <p className="mt-1 text-xs text-[#A89FB5]">
+                                                <p className="mt-0.5 text-xs text-[#969184]">
                                                     {row.verdict_reason}
                                                     {row.direct_needed_qty > 0
-                                                        ? ` · Direct need: ${row.direct_needed_qty}`
+                                                        ? ` // DIRECT REQ: ${row.direct_needed_qty}`
                                                         : ''}
                                                 </p>
                                                 {row.notes && (
-                                                    <p className="mt-0.5 font-mono text-[11px] text-[#FFD15C]/85">
-                                                        Note: {row.notes}
+                                                    <p className="mt-0.5 font-mono text-[10px] uppercase text-[#FFBC13]">
+                                                        NOTE: {row.notes}
                                                     </p>
                                                 )}
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-1.5">
+                                        <div className="flex flex-wrap items-center gap-1 font-mono text-xs tabular-nums">
                                             <button
                                                 type="button"
                                                 onClick={() => adjustRow(row, -1)}
-                                                className="rounded-lg border border-[#352F42] bg-[#262230] px-2.5 py-1 font-mono text-xs text-[#ECE2D0] transition hover:border-[#FFBC13]"
+                                                className="border border-[#3E3D35] bg-[#121210] px-2.5 py-1 font-bold text-[#F4EDE0] transition hover:border-[#FFBC13]"
                                             >
                                                 −1
                                             </button>
@@ -409,29 +435,29 @@ export default function Stash({ inventory, stashActions }: StashProps) {
                                                         }
                                                     }
                                                 }}
-                                                className="w-16 rounded-lg border border-[#352F42] bg-[#130918] px-2 py-1 text-center font-mono text-xs font-bold text-[#FFBC13] focus:border-[#FFBC13] focus:outline-none"
+                                                className="w-14 border border-[#3E3D35] bg-[#0C0C0B] px-2 py-1 text-center font-bold text-[#FFBC13] focus:border-[#FFBC13] focus:outline-none"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => adjustRow(row, 1)}
-                                                className="rounded-lg border border-[#26BF57]/45 bg-[#26BF57]/15 px-2.5 py-1 font-mono text-xs font-semibold text-[#5EE089] transition hover:bg-[#26BF57]/25"
+                                                className="border border-[#26BF57] bg-[#26BF57] px-2.5 py-1 font-bold text-[#0C0C0B] transition hover:border-[#F4EDE0] hover:bg-[#F4EDE0]"
                                             >
                                                 +1
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => adjustRow(row, 5)}
-                                                className="rounded-lg border border-[#26BF57]/35 bg-[#26BF57]/10 px-2.5 py-1 font-mono text-xs text-[#5EE089] transition hover:bg-[#26BF57]/20"
+                                                className="border border-[#26BF57]/60 bg-[#121210] px-2 py-1 font-bold text-[#26BF57] transition hover:bg-[#26BF57] hover:text-[#0C0C0B]"
                                             >
                                                 +5
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => deleteRow(row.id)}
-                                                className="ml-1 rounded-lg border border-[#352F42] bg-[#262230] px-2.5 py-1 font-mono text-xs text-[#A89FB5] transition hover:border-[#E53935]/50 hover:text-[#FF8A80]"
+                                                className="ml-1 border border-[#3E3D35] bg-[#121210] px-2 py-1 text-[#969184] transition hover:border-[#E62E2D] hover:text-[#E62E2D]"
                                                 title="Remove from stash"
                                             >
-                                                ✕
+                                                ×
                                             </button>
                                         </div>
                                     </div>

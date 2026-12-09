@@ -280,7 +280,6 @@ export interface ItemExplorerData {
     used_in_upgrades: UsedInUpgradeSummary[];
 }
 
-// Page-specific ViewModels matching #16 contract
 export interface RequirementProgress {
     item: ItemSummary;
     needed_qty: number;
@@ -368,55 +367,41 @@ export interface McpToolSummary {
 export interface RarityStyle {
     color: string;
     label: string;
-    bg: string;
-    border: string;
     text: string;
 }
 
 const DEFAULT_RARITY: RarityStyle = {
-    color: '#6c6c6c',
+    color: '#8A8A84',
     label: 'Common',
-    bg: 'bg-[#6c6c6c]/15',
-    border: 'border-[#6c6c6c]/45',
-    text: 'text-[#b8b5be]',
+    text: 'text-[#B5B2A8]',
 };
 
 const RARITY_MAP: Record<string, RarityStyle> = {
     common: DEFAULT_RARITY,
     uncommon: {
-        color: '#26bf57',
+        color: '#26BF57',
         label: 'Uncommon',
-        bg: 'bg-[#26bf57]/15',
-        border: 'border-[#26bf57]/45',
-        text: 'text-[#4ade80]',
+        text: 'text-[#26BF57]',
     },
     rare: {
-        color: '#00a9f2',
+        color: '#00A9F2',
         label: 'Rare',
-        bg: 'bg-[#00a9f2]/15',
-        border: 'border-[#00a9f2]/45',
-        text: 'text-[#38bdf8]',
+        text: 'text-[#00A9F2]',
     },
     epic: {
-        color: '#cc3099',
+        color: '#CC3099',
         label: 'Epic',
-        bg: 'bg-[#cc3099]/18',
-        border: 'border-[#cc3099]/50',
-        text: 'text-[#f472b6]',
+        text: 'text-[#E35AB5]',
     },
     legendary: {
-        color: '#ffc600',
+        color: '#FFC600',
         label: 'Legendary',
-        bg: 'bg-[#ffc600]/16',
-        border: 'border-[#ffc600]/55',
-        text: 'text-[#ffd84d]',
+        text: 'text-[#FFC600]',
     },
     amplified: {
-        color: '#e88629',
+        color: '#E88629',
         label: 'Amplified',
-        bg: 'bg-[#e88629]/18',
-        border: 'border-[#e88629]/55',
-        text: 'text-[#fb923c]',
+        text: 'text-[#E88629]',
     },
 };
 
@@ -431,60 +416,46 @@ export function getRarityStyle(rarity: string | null | undefined): RarityStyle {
 export interface ActionStyle {
     label: string;
     shortLabel: string;
-    bg: string;
-    border: string;
-    text: string;
+    classes: string;
     accent: string;
 }
 
 export const ACTION_META: Record<TopsideAction, ActionStyle> = {
     keep_direct: {
         label: 'KEEP DIRECT',
-        shortLabel: 'Direct Need',
-        bg: 'bg-[#FFBC13]/18',
-        border: 'border-[#FFBC13]/55',
-        text: 'text-[#FFD15C]',
+        shortLabel: 'KEEP DIRECT',
+        classes: 'bg-[#FFBC13] text-[#0C0C0B] border-[#FFBC13]',
         accent: '#FFBC13',
     },
     keep_for_recycle: {
-        label: 'KEEP FOR RECYCLE',
-        shortLabel: 'Recycle in Speranza',
-        bg: 'bg-[#00A9F2]/16',
-        border: 'border-[#00A9F2]/50',
-        text: 'text-[#5CD0FF]',
-        accent: '#00A9F2',
+        label: 'RECYCLE SPERANZA',
+        shortLabel: 'RECYCLE SPERANZA',
+        classes: 'bg-[#00A9E0] text-[#0C0C0B] border-[#00A9E0]',
+        accent: '#00A9E0',
     },
     salvage_topside: {
         label: 'SALVAGE TOPSIDE',
-        shortLabel: 'Salvage Topside',
-        bg: 'bg-[#26BF57]/16',
-        border: 'border-[#26BF57]/50',
-        text: 'text-[#5EE089]',
-        accent: '#26BF57',
+        shortLabel: 'SALVAGE TOPSIDE',
+        classes: 'bg-[#F37021] text-[#0C0C0B] border-[#F37021]',
+        accent: '#F37021',
     },
     craft_ingredient: {
-        label: 'CRAFT INGREDIENT',
-        shortLabel: 'Craft Ingredient',
-        bg: 'bg-[#CC3099]/18',
-        border: 'border-[#CC3099]/50',
-        text: 'text-[#F58CD0]',
-        accent: '#CC3099',
+        label: 'CRAFT COMPONENT',
+        shortLabel: 'CRAFT COMPONENT',
+        classes: 'bg-[#26BF57] text-[#0C0C0B] border-[#26BF57]',
+        accent: '#26BF57',
     },
     excluded: {
         label: 'EXCLUDED',
-        shortLabel: 'Not Needed',
-        bg: 'bg-[#E53935]/16',
-        border: 'border-[#E53935]/50',
-        text: 'text-[#FF8A80]',
-        accent: '#E53935',
+        shortLabel: 'EXCLUDED',
+        classes: 'bg-[#0C0C0B] text-[#E62E2D] border-[#E62E2D]',
+        accent: '#E62E2D',
     },
     safe_to_skip: {
         label: 'SAFE TO SKIP',
-        shortLabel: 'Safe to Skip',
-        bg: 'bg-[#352F42]/50',
-        border: 'border-[#4D445E]',
-        text: 'text-[#A89FB5]',
-        accent: '#6C6C6C',
+        shortLabel: 'SKIP',
+        classes: 'bg-[#2A2925] text-[#969184] border-[#3E3D35]',
+        accent: '#6E6A60',
     },
 };
 
@@ -495,31 +466,50 @@ export function ownerDisplayName(owner: string, settings?: SquadSettings): strin
     if (owner === 'raider_2') {
         return settings?.raider_two_name || 'Raider 2';
     }
-    return 'Shared Squad';
+    return 'Shared';
 }
 
 export function categoryLabel(category: string): string {
     switch (category) {
         case 'upgrade':
-            return 'Workshop Upgrade';
+            return 'UPGRADE';
         case 'arms':
-            return 'Arms / Weapons';
+            return 'ARMS';
         case 'play':
-            return 'Normal Play';
+            return 'PLAY';
         case 'quest':
-            return 'Quest';
+            return 'QUEST';
         default:
-            return category;
+            return category.toUpperCase();
     }
 }
 
 export function priorityStyle(priority: string): string {
     switch (priority) {
         case 'high':
-            return 'border-[#E53935]/50 bg-[#E53935]/15 text-[#FF8A80]';
+            return 'border-[#E62E2D] bg-[#E62E2D]/15 text-[#FF6B6A]';
         case 'low':
-            return 'border-[#352F42] bg-[#262230] text-[#A89FB5]';
+            return 'border-[#3E3D35] bg-[#1F1F1B] text-[#969184]';
         default:
-            return 'border-[#FFBC13]/35 bg-[#FFBC13]/10 text-[#FFD15C]';
+            return 'border-[#FFBC13]/60 bg-[#FFBC13]/12 text-[#FFBC13]';
     }
+}
+
+export function zoneMicroCode(location: string): string {
+    const map: Record<string, string> = {
+        ARC: 'ARC',
+        Commercial: 'COM',
+        Electrical: 'ELC',
+        Exodus: 'EXO',
+        Industrial: 'IND',
+        Mechanical: 'MCH',
+        Medical: 'MED',
+        Nature: 'NAT',
+        'Old World': 'OLD',
+        Raider: 'RDR',
+        Residential: 'RES',
+        Security: 'SEC',
+        Technological: 'TEC',
+    };
+    return map[location] ?? location.slice(0, 3).toUpperCase();
 }
