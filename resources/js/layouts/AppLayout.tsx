@@ -65,8 +65,16 @@ export function AppLayout({ title, children }: AppLayoutProps) {
             match: (url) => url.startsWith('/stash'),
         },
         {
-            href: '/catalog',
+            href: '/maps',
             code: '04',
+            label: 'MAPS & ZONES',
+            shortLabel: 'MAPS',
+            badge: navStats?.maps_count ?? 7,
+            match: (url) => url.startsWith('/maps'),
+        },
+        {
+            href: '/catalog',
+            code: '05',
             label: 'CATALOG',
             shortLabel: 'INDEX',
             badge: navStats?.catalog_items ?? 0,
@@ -74,7 +82,7 @@ export function AppLayout({ title, children }: AppLayoutProps) {
         },
         {
             href: '/mcp-setup',
-            code: '05',
+            code: '06',
             label: 'MCP LINK',
             shortLabel: 'MCP',
             isMcp: true,
@@ -132,7 +140,7 @@ export function AppLayout({ title, children }: AppLayoutProps) {
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    className={`inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider transition ${
+                                    className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider transition xl:gap-2 xl:px-3 ${
                                         active
                                             ? 'border-[#ECE2D0] bg-[#ECE2D0] text-[#0C0C0B]'
                                             : 'border-[#2F2E28] bg-[#181815] text-[#969184] hover:border-[#ECE2D0]/60 hover:text-[#F4EDE0]'

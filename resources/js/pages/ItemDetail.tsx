@@ -1,11 +1,20 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActionBadge, CategoryBadge, LocationPill, OwnerBadge, PriorityBadge, RarityBadge } from '@/components/Badges';
 import { CraftTreeView } from '@/components/CraftTreeView';
+import { InteractiveTacticalMap, type TacticalMapPoi } from '@/components/InteractiveTacticalMap';
 import { ItemIcon } from '@/components/ItemIcon';
 import { LootPathList } from '@/components/LootPathList';
+import { WikiFindingPanel, ZoneIconPill } from '@/components/WikiFindingPanel';
 import { AppLayout } from '@/layouts/AppLayout';
-import { type ItemExplorerData, type OwnerKey, type SharedPageProps, getRarityStyle } from '@/types/arc';
+import {
+    type ItemExplorerData,
+    type MapCallout,
+    type OwnerKey,
+    type SharedPageProps,
+    getLootTierStyle,
+    getRarityStyle,
+} from '@/types/arc';
 
 interface ItemInventoryRow {
     id: number;
@@ -32,10 +41,66 @@ interface ItemDetailProps {
 }
 
 export default function ItemDetail({ explorer, inventoryRows, activeGoals, excludedId }: ItemDetailProps) {
-    const { squadSettings } = usePage<SharedPageProps>().props;
+    const { squadSettings, zoneIcons = {} } = usePage<SharedPageProps>().props;
     const [stashOwner, setStashOwner] = useState<OwnerKey>('shared');
     const [expandedSources, setExpandedSources] = useState<Record<string, boolean>>({});
     const rarityStyle = getRarityStyle(explorer.item.rarity);
+
+    const mapRecommendations = useMemo(() => explorer.map_recommendations ?? [], [explorer.map_recommendations]);
+    const [selectedMapSlug, setSelectedMapSlug] = useState<string>(mapRecommendations[0]?.map_slug ?? '');
+    const [selectedPoiSlug, setSelectedPoiSlug] = useState<string | null>(
+        mapRecommendations[0]?.recommended_pois[0]?.slug ?? null,
+    );
+
+    useEffect(() => {
+        const firstMap = mapRecommendations[0];
+        setSelectedMapSlug(firstMap?.map_slug ?? '');
+        setSelectedPoiSlug(firstMap?.recommended_pois[0]?.slug ?? null);
+    }, [explorer.item.slug, mapRecommendations]);
+
+    const activeMapRec = useMemo(
+        () => mapRecommendations.find((m) => m.map_slug === selectedMapSlug) ?? mapRecommendations[0] ?? null,
+        [mapRecommendations, selectedMapSlug],
+    );
+
+    const activeMapPins: TacticalMapPoi[] = useMemo(() => {
+        if (!activeMapRec) {
+            return [];
+        }
+        return activeMapRec.recommended_pois.map((poi) => ({
+            slug: poi.slug,
+            name: poi.name,
+            layer: poi.layer,
+            loot_tier: poi.loot_tier,
+            loot_zones: poi.loot_zones,
+            matched_zones: poi.matched_zones,
+            x_pct: poi.x_pct,
+            y_pct: poi.y_pct,
+            key_or_puzzle: poi.key_or_puzzle,
+            notes: poi.notes,
+            is_highlighted: true,
+            is_explicit_callout: poi.is_explicit_callout,
+            callout_note: poi.callout_note,
+        }));
+    }, [activeMapRec]);
+
+    function handleSelectCallout(callout: MapCallout) {
+        const matchMap = mapRecommendations.find((m) => m.map_slug === callout.map_slug);
+        if (!matchMap) {
+            router.get('/maps', { map: callout.map_slug, item: explorer.item.slug });
+            return;
+        }
+        setSelectedMapSlug(matchMap.map_slug);
+        if (callout.poi_name) {
+            const needle = callout.poi_name.trim().toLowerCase();
+            const matchPoi = matchMap.recommended_pois.find(
+                (p) => p.name.toLowerCase().includes(needle) || needle.includes(p.name.toLowerCase()),
+            );
+            setSelectedPoiSlug(matchPoi?.slug ?? matchMap.recommended_pois[0]?.slug ?? null);
+        } else {
+            setSelectedPoiSlug(matchMap.recommended_pois[0]?.slug ?? null);
+        }
+    }
 
     const wikiUrl = `https://arcraiders.wiki/wiki/${encodeURIComponent(explorer.wiki_page.replace(/ /g, '_'))}`;
 
@@ -180,7 +245,13 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                                 ZONES //
                                             </span>
                                             {explorer.item.locations.map((loc) => (
-                                                <LocationPill key={loc} location={loc} />
+                                                <ZoneIconPill
+                                                    key={loc}
+                                                    zone={loc}
+                                                    iconUrl={zoneIcons[loc]}
+                                                    compact
+                                                    href={`/maps?zone=${encodeURIComponent(loc)}&item=${encodeURIComponent(explorer.item.slug)}`}
+                                                />
                                             ))}
                                         </div>
                                     )}
@@ -336,13 +407,214 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                     </div>
                 </section>
 
-                {/* SEC.01 // Active Paths to Squad Goals */}
+                {/* SEC.01 // Where to Find & Wiki Recommendations */}
+                <section className="arc-frame">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                            <span className="h-2.5 w-2.5 bg-[#00A9E0]" />
+                            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                SEC.01 //
+                            </span>
+                            <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                WHERE TO FIND &amp; WIKI RECOMMENDATIONS
+                            </h2>
+                        </div>
+                        {activeMapRec && (
+                            <Link
+                                href={`/maps?map=${encodeURIComponent(activeMapRec.map_slug)}&item=${encodeURIComponent(explorer.item.slug)}`}
+                                className="border border-[#FFBC13] bg-[#FFBC13] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0C0C0B] transition hover:border-[#F4EDE0] hover:bg-[#F4EDE0]"
+                            >
+                                OPEN FULL TACTICAL MAP →
+                            </Link>
+                        )}
+                    </div>
+
+                    <div className="space-y-4 p-4">
+                        <WikiFindingPanel
+                            itemSlug={explorer.item.slug}
+                            itemName={explorer.item.name}
+                            locations={explorer.item.locations}
+                            findingData={explorer.finding_data}
+                            zoneIcons={zoneIcons}
+                            onSelectCallout={handleSelectCallout}
+                        />
+
+                        {/* Interactive Map Recommendations Tabs + Embedded Tactical Map */}
+                        {mapRecommendations.length > 0 && activeMapRec && (
+                            <div className="border border-[#2F2E28] bg-[#121210]">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#181815] px-3.5 py-2">
+                                    <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[#969184]">
+                                        <span className="h-2 w-2 bg-[#FFBC13]" />
+                                        <span>BEST MAPS &amp; POIS TO FARM ({mapRecommendations.length})</span>
+                                    </div>
+                                    <Link
+                                        href={`/maps?map=${encodeURIComponent(activeMapRec.map_slug)}&item=${encodeURIComponent(explorer.item.slug)}`}
+                                        className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#00A9E0] hover:text-[#FFBC13] hover:underline"
+                                    >
+                                        FULL SCREEN RECON ON {activeMapRec.map_name.toUpperCase()} →
+                                    </Link>
+                                </div>
+
+                                {/* Map Tabs */}
+                                <div className="flex flex-wrap gap-1 border-b border-[#2F2E28] bg-[#0C0C0B] p-2">
+                                    {mapRecommendations.map((rec, idx) => {
+                                        const active = rec.map_slug === activeMapRec.map_slug;
+                                        return (
+                                            <button
+                                                key={rec.map_slug}
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedMapSlug(rec.map_slug);
+                                                    setSelectedPoiSlug(rec.recommended_pois[0]?.slug ?? null);
+                                                }}
+                                                className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
+                                                    active
+                                                        ? 'border-[#FFBC13] bg-[#FFBC13] text-[#0C0C0B]'
+                                                        : 'border-[#2F2E28] bg-[#181815] text-[#ECE2D0] hover:border-[#ECE2D0]/60'
+                                                }`}
+                                            >
+                                                <span
+                                                    className={`tabular-nums ${
+                                                        active ? 'text-[#0C0C0B]/70' : 'text-[#6E6A60]'
+                                                    }`}
+                                                >
+                                                    #{String(idx + 1).padStart(2, '0')}
+                                                </span>
+                                                <span>{rec.map_name}</span>
+                                                <span
+                                                    className={`px-1 py-0.5 text-[9px] tabular-nums ${
+                                                        active
+                                                            ? 'bg-[#0C0C0B] text-[#FFBC13]'
+                                                            : 'bg-[#121210] text-[#969184]'
+                                                    }`}
+                                                >
+                                                    {rec.recommended_pois.length} POI
+                                                    {rec.recommended_pois.length === 1 ? '' : 'S'}
+                                                </span>
+                                                {rec.callouts.length > 0 && (
+                                                    <span
+                                                        className={`px-1 py-0.5 text-[8px] font-extrabold ${
+                                                            active
+                                                                ? 'bg-[#0C0C0B] text-[#ECE2D0]'
+                                                                : 'bg-[#FFBC13] text-[#0C0C0B]'
+                                                        }`}
+                                                    >
+                                                        ★ WIKI CALLOUT
+                                                    </span>
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Split Embedded Interactive Map + Recommended POI List */}
+                                <div className="grid gap-3 p-3 lg:grid-cols-12">
+                                    <div className="min-w-0 lg:col-span-8">
+                                        <InteractiveTacticalMap
+                                            mapName={activeMapRec.map_name}
+                                            tacticalMapUrl={activeMapRec.tactical_map_url}
+                                            secondaryMapUrl={activeMapRec.secondary_map_url}
+                                            primaryLayerLabel={activeMapRec.primary_layer_label}
+                                            secondaryLayerLabel={activeMapRec.secondary_layer_label}
+                                            isDynamicLoot={activeMapRec.is_dynamic_loot}
+                                            pois={activeMapPins}
+                                            selectedPoiSlug={selectedPoiSlug}
+                                            onSelectPoi={(pin) => setSelectedPoiSlug(pin.slug)}
+                                            zoneIcons={zoneIcons}
+                                            compact
+                                        />
+                                    </div>
+
+                                    <div className="flex min-w-0 flex-col justify-between gap-3 lg:col-span-4">
+                                        <div className="border border-[#2F2E28] bg-[#181815]">
+                                            <div className="flex items-center justify-between border-b border-[#2F2E28] bg-[#121210] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[#969184]">
+                                                <span>RECOMMENDED POIS ({activeMapRec.recommended_pois.length})</span>
+                                                <span className="text-[#FFBC13] tabular-nums">
+                                                    DIFF {activeMapRec.difficulty}/5
+                                                </span>
+                                            </div>
+                                            <div className="max-h-[360px] divide-y divide-[#2F2E28] overflow-y-auto">
+                                                {activeMapRec.recommended_pois.map((poi) => {
+                                                    const tier = getLootTierStyle(poi.loot_tier);
+                                                    const selected = selectedPoiSlug === poi.slug;
+                                                    return (
+                                                        <button
+                                                            key={poi.slug}
+                                                            type="button"
+                                                            onClick={() => setSelectedPoiSlug(poi.slug)}
+                                                            className={`block w-full p-2.5 text-left transition ${
+                                                                selected
+                                                                    ? 'bg-[#1F1F1B] ring-1 ring-[#FFBC13] ring-inset'
+                                                                    : 'bg-[#181815] hover:bg-[#1F1F1B]'
+                                                            }`}
+                                                            style={{
+                                                                borderLeftWidth: '3px',
+                                                                borderLeftColor: poi.is_explicit_callout
+                                                                    ? '#FFBC13'
+                                                                    : tier.color,
+                                                            }}
+                                                        >
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <span
+                                                                    className={`font-display text-sm font-bold tracking-wide uppercase ${
+                                                                        selected ? 'text-[#FFBC13]' : 'text-[#F4EDE0]'
+                                                                    }`}
+                                                                >
+                                                                    {poi.name}
+                                                                </span>
+                                                                <span
+                                                                    className={`shrink-0 px-1 py-0.5 font-mono text-[8px] font-bold uppercase ${tier.badgeClasses}`}
+                                                                >
+                                                                    {tier.shortLabel}
+                                                                </span>
+                                                            </div>
+                                                            <div className="mt-1 flex flex-wrap gap-1">
+                                                                {poi.loot_zones.map((z) => (
+                                                                    <ZoneIconPill
+                                                                        key={z}
+                                                                        zone={z}
+                                                                        iconUrl={zoneIcons[z]}
+                                                                        active={poi.matched_zones.includes(z)}
+                                                                        compact
+                                                                    />
+                                                                ))}
+                                                            </div>
+                                                            {poi.key_or_puzzle && (
+                                                                <div className="mt-1 font-mono text-[9px] font-bold uppercase text-[#F37021]">
+                                                                    KEY // {poi.key_or_puzzle}
+                                                                </div>
+                                                            )}
+                                                            {poi.callout_note && (
+                                                                <div className="mt-1 border border-[#FFBC13]/50 bg-[#FFBC13]/10 px-1.5 py-0.5 font-mono text-[9px] leading-snug text-[#FFBC13]">
+                                                                    ★ {poi.callout_note}
+                                                                </div>
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        <Link
+                                            href={`/maps?map=${encodeURIComponent(activeMapRec.map_slug)}&item=${encodeURIComponent(explorer.item.slug)}`}
+                                            className="arc-chamfer-sm block w-full bg-[#ECE2D0] px-4 py-2.5 text-center font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#FFBC13]"
+                                        >
+                                            OPEN FULL TACTICAL MAP →
+                                        </Link>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                {/* SEC.02 // Active Paths to Squad Goals */}
                 {explorer.active_paths_to_goals.length > 0 && (
                     <section className="arc-frame">
                         <div className="flex items-center gap-2.5 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
                             <span className="h-2.5 w-2.5 bg-[#FFBC13]" />
                             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
-                                SEC.01 //
+                                SEC.02 //
                             </span>
                             <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
                                 ACTIVE PATHS TO SQUAD OBJECTIVES ({explorer.active_paths_to_goals.length})
@@ -354,13 +626,13 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                     </section>
                 )}
 
-                {/* SEC.02 // Interactive Multi-Level Crafting Tree */}
+                {/* SEC.03 // Interactive Multi-Level Crafting Tree */}
                 <section className="arc-frame">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                             <span className="h-2.5 w-2.5 bg-[#26BF57]" />
                             <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
-                                SEC.02 //
+                                SEC.03 //
                             </span>
                             <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
                                 MULTI-LEVEL CRAFTING TREE

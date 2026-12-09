@@ -302,7 +302,7 @@ export default function McpSetup({ productionMcpUrl, currentMcpUrl, tools }: Mcp
                         <CopySnippetCard
                             codeTag="CLAUDE CODE"
                             title="CLAUDE CODE CLI"
-                            subtitle="Run once to register all 10 read-write ARC Raiders tools."
+                            subtitle={`Run once to register all ${displayedTools.length} read-write ARC Raiders tools.`}
                             code={claudeCodeSnippet}
                         />
 

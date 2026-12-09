@@ -4,12 +4,14 @@ import { ActionBadge, CategoryBadge, LocationPill, OwnerBadge, PriorityBadge, Ra
 import { ItemIcon } from '@/components/ItemIcon';
 import { LootPathList } from '@/components/LootPathList';
 import { TopsideChecker } from '@/components/TopsideChecker';
+import { ZoneIconPill } from '@/components/WikiFindingPanel';
 import { AppLayout } from '@/layouts/AppLayout';
 import {
     ARC_ARTWORK,
     type LootPlan,
     type SharedPageProps,
     type TopsideAction,
+    getLootTierStyle,
     ownerDisplayName,
     zoneMicroCode,
 } from '@/types/arc';
@@ -30,7 +32,7 @@ const ACTION_FILTERS: { value: 'all' | TopsideAction; label: string }[] = [
 ];
 
 export default function Dashboard({ plan, ownerFilter, locations, rarities }: DashboardProps) {
-    const { squadSettings } = usePage<SharedPageProps>().props;
+    const { squadSettings, zoneIcons = {} } = usePage<SharedPageProps>().props;
     const [search, setSearch] = useState('');
     const [selectedLocation, setSelectedLocation] = useState<string>('all');
     const [selectedAction, setSelectedAction] = useState<'all' | TopsideAction>('all');
@@ -248,14 +250,172 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                 {/* SEC.01 // Instant Topside Raid Checker */}
                 <TopsideChecker />
 
-                {/* SEC.02 // Ready in Stash Panel */}
+                {/* SEC.02 // Recommended Raid Drops (Top 3 Maps for Current Active Loot Plan) */}
+                {plan.map_recommendations && plan.map_recommendations.length > 0 && (
+                    <section className="arc-frame overflow-hidden">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
+                            <div className="flex items-center gap-2.5">
+                                <span className="h-2.5 w-2.5 bg-[#00A9E0]" />
+                                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
+                                    SEC.02 //
+                                </span>
+                                <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
+                                    RECOMMENDED RAID DROPS — BEST MAPS FOR ACTIVE PLAN
+                                </h2>
+                            </div>
+                            <Link
+                                href={ownerFilter ? `/maps?owner=${encodeURIComponent(ownerFilter)}` : '/maps'}
+                                className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFBC13] hover:underline"
+                            >
+                                ALL 7 TACTICAL MAPS →
+                            </Link>
+                        </div>
+
+                        <div className="grid divide-y divide-[#2F2E28] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+                            {plan.map_recommendations.slice(0, 3).map((rec, idx) => {
+                                const hasBanner = Boolean(rec.banner_url && rec.banner_url.trim().length > 0);
+                                const mapHref = ownerFilter
+                                    ? `/maps?map=${encodeURIComponent(rec.map_slug)}&owner=${encodeURIComponent(ownerFilter)}`
+                                    : `/maps?map=${encodeURIComponent(rec.map_slug)}`;
+
+                                return (
+                                    <div
+                                        key={rec.map_slug}
+                                        className="group relative flex flex-col justify-between overflow-hidden bg-[#181815]"
+                                    >
+                                        {/* Matte Banner Header (Zero Purple!) */}
+                                        <div className="relative border-b border-[#2F2E28] bg-[#0C0C0B] p-4">
+                                            {hasBanner && (
+                                                <img
+                                                    src={rec.banner_url}
+                                                    alt=""
+                                                    loading="lazy"
+                                                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 grayscale transition duration-300 group-hover:opacity-45 group-hover:grayscale-0"
+                                                />
+                                            )}
+                                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C0C0B] via-[#0C0C0B]/88 to-[#0C0C0B]/40" />
+                                            {idx === 0 && (
+                                                <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[#FFBC13]" />
+                                            )}
+
+                                            <div className="relative z-10">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span
+                                                            className={`px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
+                                                                idx === 0
+                                                                    ? 'bg-[#FFBC13] text-[#0C0C0B]'
+                                                                    : 'bg-[#ECE2D0] text-[#0C0C0B]'
+                                                            }`}
+                                                        >
+                                                            #{String(idx + 1).padStart(2, '0')}{' '}
+                                                            {idx === 0 ? 'BEST DROP' : 'DROP'}
+                                                        </span>
+                                                        {rec.is_dynamic_loot && (
+                                                            <span className="bg-[#00A9E0] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[#0C0C0B]">
+                                                                DYNAMIC
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <span className="font-mono text-[10px] font-bold uppercase text-[#969184] tabular-nums">
+                                                        DIFF {rec.difficulty}/5 · {rec.raid_minutes}M
+                                                    </span>
+                                                </div>
+
+                                                <h3 className="mt-2 font-display text-2xl font-extrabold leading-none tracking-[0.04em] uppercase text-[#F4EDE0]">
+                                                    {rec.map_name}
+                                                </h3>
+
+                                                <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold uppercase tabular-nums">
+                                                    <span className="border border-[#00A9E0]/60 bg-[#0C0C0B]/90 px-1.5 py-0.5 text-[#00A9E0]">
+                                                        {rec.matched_target_count} TARGET
+                                                        {rec.matched_target_count === 1 ? '' : 'S'}
+                                                    </span>
+                                                    <span className="border border-[#FFBC13]/60 bg-[#0C0C0B]/90 px-1.5 py-0.5 text-[#FFBC13]">
+                                                        {rec.direct_need_count} DIRECT
+                                                    </span>
+                                                    {rec.explicit_callout_count > 0 && (
+                                                        <span className="bg-[#26BF57] px-1.5 py-0.5 text-[#0C0C0B]">
+                                                            ★ {rec.explicit_callout_count} CALLOUT
+                                                            {rec.explicit_callout_count === 1 ? '' : 'S'}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Top POIs & Official Zone Icons */}
+                                        <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                                            <div className="space-y-2.5">
+                                                {rec.top_zones.length > 0 && (
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {rec.top_zones.slice(0, 4).map((zone) => (
+                                                            <ZoneIconPill
+                                                                key={zone}
+                                                                zone={zone}
+                                                                iconUrl={zoneIcons[zone]}
+                                                                compact
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                {rec.top_pois.length > 0 && (
+                                                    <div className="space-y-1">
+                                                        <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-[#6E6A60]">
+                                                            PRIORITY POIS
+                                                        </div>
+                                                        {rec.top_pois.slice(0, 3).map((poi) => {
+                                                            const tier = getLootTierStyle(poi.loot_tier);
+                                                            return (
+                                                                <div
+                                                                    key={poi.slug}
+                                                                    className="flex items-center justify-between gap-2 border border-[#2F2E28] bg-[#121210] px-2.5 py-1.5"
+                                                                    style={{
+                                                                        borderLeftWidth: '3px',
+                                                                        borderLeftColor: tier.color,
+                                                                    }}
+                                                                >
+                                                                    <div className="min-w-0">
+                                                                        <div className="truncate font-display text-sm font-bold tracking-wide uppercase text-[#F4EDE0]">
+                                                                            {poi.name}
+                                                                        </div>
+                                                                        <div className="font-mono text-[9px] uppercase text-[#969184]">
+                                                                            {poi.loot_zones.slice(0, 2).join(' · ')}
+                                                                        </div>
+                                                                    </div>
+                                                                    <span className="shrink-0 font-mono text-[10px] font-bold text-[#26BF57] tabular-nums">
+                                                                        +{poi.matched_items.length}
+                                                                    </span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <Link
+                                                href={mapHref}
+                                                className="arc-chamfer-sm block w-full bg-[#ECE2D0] px-3 py-2 text-center font-display text-sm font-extrabold tracking-[0.08em] uppercase text-[#0C0C0B] transition hover:bg-[#FFBC13]"
+                                            >
+                                                OPEN TACTICAL MAP →
+                                            </Link>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
+
+                {/* SEC.03 // Ready in Stash Panel */}
                 {plan.stash_actions.length > 0 && (
                     <section className="arc-frame border-[#26BF57]/70">
                         <div className="flex flex-wrap items-center justify-between gap-2 bg-[#ECE2D0] px-4 py-2 text-[#0C0C0B]">
                             <div className="flex items-center gap-2.5">
                                 <span className="h-2.5 w-2.5 bg-[#26BF57]" />
                                 <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#0C0C0B]/65">
-                                    SEC.02 //
+                                    SEC.03 //
                                 </span>
                                 <h2 className="font-display text-lg font-extrabold tracking-[0.05em] uppercase">
                                     READY IN STASH — SPERANZA BENCH ACTIONS ({plan.stash_actions.length})
@@ -395,13 +555,13 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                     </section>
                 ) : (
                     <>
-                        {/* SEC.03 // Active Squad Goals Progress Strip */}
+                        {/* SEC.04 // Active Squad Goals Progress Strip */}
                         <section className="arc-frame">
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
                                 <div className="flex items-center gap-2.5">
                                     <span className="h-2.5 w-2.5 bg-[#FFBC13]" />
                                     <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
-                                        SEC.03 //
+                                        SEC.04 //
                                     </span>
                                     <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
                                         ACTIVE OBJECTIVES ({plan.active_goals.length})
@@ -493,13 +653,13 @@ export default function Dashboard({ plan, ownerFilter, locations, rarities }: Da
                             </div>
                         </section>
 
-                        {/* SEC.04 // Topside Shopping List */}
+                        {/* SEC.05 // Topside Shopping List */}
                         <section className="arc-frame">
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2F2E28] bg-[#121210] px-4 py-2.5">
                                 <div className="flex items-center gap-2.5">
                                     <span className="h-2.5 w-2.5 bg-[#F37021]" />
                                     <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#969184]">
-                                        SEC.04 //
+                                        SEC.05 //
                                     </span>
                                     <h2 className="font-display text-lg font-bold tracking-[0.05em] uppercase text-[#F4EDE0]">
                                         TOPSIDE SHOPPING MANIFEST ({filteredTargets.length}

@@ -2805,7 +2805,7 @@ def main() -> None:
     assert len(workshop_upgrades) >= 20, f"Unexpectedly low upgrade count: {len(workshop_upgrades)}"
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_path.write_text(json.dumps(catalog, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
 
     weapons_total = sum(1 for i in items_list if i["is_weapon"])
     base_weapons_total = sum(1 for i in items_list if i["is_weapon"] and i["tier"] is None)

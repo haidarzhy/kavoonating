@@ -36,6 +36,7 @@ export interface NavStats {
     stash_items: number;
     excluded_items: number;
     catalog_items: number;
+    maps_count?: number;
 }
 
 export interface SharedPageProps {
@@ -45,6 +46,7 @@ export interface SharedPageProps {
     status?: string | null;
     squadSettings: SquadSettings;
     navStats: NavStats;
+    zoneIcons?: Record<string, string>;
     productionMcpUrl: string;
     mcpEndpointUrl: string;
 }
@@ -63,6 +65,140 @@ export interface ItemSummary {
     is_weapon: boolean;
     base_weapon: string | null;
     tier: number | null;
+}
+
+export interface TraderOffer {
+    trader: string;
+    price: number | null;
+    currency: string | null;
+    daily_limit: number | null;
+}
+
+export interface MapCallout {
+    map_slug: string;
+    poi_name: string | null;
+    note: string;
+}
+
+export interface ItemFindingData {
+    source_methods: string[];
+    arc_sources: string[];
+    container_sources: string[];
+    trader_offers: TraderOffer[];
+    map_callouts: MapCallout[];
+    wiki_guide: string | null;
+}
+
+export interface RecommendedPoi {
+    slug: string;
+    name: string;
+    layer: string;
+    loot_tier: string;
+    loot_zones: string[];
+    matched_zones: string[];
+    x_pct: number;
+    y_pct: number;
+    key_or_puzzle: string | null;
+    notes: string | null;
+    is_explicit_callout: boolean;
+    callout_note: string | null;
+}
+
+export interface ItemMapRecommendation {
+    map_slug: string;
+    map_name: string;
+    difficulty: number;
+    is_dynamic_loot: boolean;
+    banner_url: string;
+    tactical_map_url: string;
+    secondary_map_url: string | null;
+    primary_layer_label: string;
+    secondary_layer_label: string | null;
+    score: number;
+    matched_zones: string[];
+    callouts: MapCallout[];
+    recommended_pois: RecommendedPoi[];
+}
+
+export interface PoiMatchedItem {
+    item: ItemSummary;
+    best_action: TopsideAction;
+    direct_remaining_qty: number;
+    matched_zones: string[];
+    callout_note: string | null;
+}
+
+export interface RaidPoiHit {
+    slug: string;
+    name: string;
+    layer: string;
+    loot_tier: string;
+    loot_zones: string[];
+    x_pct: number;
+    y_pct: number;
+    key_or_puzzle: string | null;
+    notes: string | null;
+    matched_items: PoiMatchedItem[];
+}
+
+export interface RaidMapRecommendation {
+    map_slug: string;
+    map_name: string;
+    difficulty: number;
+    raid_minutes: number;
+    is_dynamic_loot: boolean;
+    banner_url: string;
+    tactical_map_url: string;
+    score: number;
+    matched_target_count: number;
+    direct_need_count: number;
+    explicit_callout_count: number;
+    top_zones: string[];
+    top_pois: RaidPoiHit[];
+    top_items: ItemSummary[];
+}
+
+export interface InteractivePoiView {
+    slug: string;
+    name: string;
+    layer: string;
+    loot_tier: string;
+    loot_zones: string[];
+    x_pct: number;
+    y_pct: number;
+    key_or_puzzle: string | null;
+    notes: string | null;
+    matched_items: PoiMatchedItem[];
+    highlight_match: boolean;
+    highlight_callout: string | null;
+}
+
+export interface InteractiveMapData {
+    slug: string;
+    name: string;
+    wiki_page: string;
+    difficulty: number;
+    unlock_rounds: number;
+    raid_minutes: number;
+    is_dynamic_loot: boolean;
+    banner_url: string;
+    tactical_map_url: string;
+    secondary_map_url: string | null;
+    primary_layer_label: string;
+    secondary_layer_label: string | null;
+    description: string;
+    conditions: string[];
+    score: number;
+    matched_target_count: number;
+    direct_need_count: number;
+    top_zones: string[];
+    pois: InteractivePoiView[];
+}
+
+export interface MapHighlightItem {
+    item: ItemSummary;
+    finding_data: ItemFindingData;
+    matched_zones: string[];
 }
 
 export interface LootPathStep {
@@ -189,6 +325,7 @@ export interface LootPlan {
     topside_targets: TopsideTarget[];
     stash_actions: StashAction[];
     excluded_slugs: string[];
+    map_recommendations?: RaidMapRecommendation[];
     stats: LootPlanStats;
 }
 
@@ -278,6 +415,8 @@ export interface ItemExplorerData {
     salvage_outputs: SalvageOutputSummary[];
     used_in_recipes: UsedInRecipeSummary[];
     used_in_upgrades: UsedInUpgradeSummary[];
+    finding_data?: ItemFindingData;
+    map_recommendations?: ItemMapRecommendation[];
 }
 
 export interface RequirementProgress {
@@ -512,4 +651,122 @@ export function zoneMicroCode(location: string): string {
         Technological: 'TEC',
     };
     return map[location] ?? location.slice(0, 3).toUpperCase();
+}
+
+export interface LootTierStyle {
+    label: string;
+    shortLabel: string;
+    color: string;
+    badgeClasses: string;
+    borderClasses: string;
+    rank: number;
+}
+
+export const LOOT_TIER_META: Record<string, LootTierStyle> = {
+    high: {
+        label: 'HIGH LOOT',
+        shortLabel: 'HIGH',
+        color: '#E62E2D',
+        badgeClasses: 'bg-[#E62E2D] text-[#0C0C0B] border-[#E62E2D]',
+        borderClasses: 'border-[#E62E2D]',
+        rank: 4,
+    },
+    medium: {
+        label: 'MEDIUM LOOT',
+        shortLabel: 'MED',
+        color: '#FFBC13',
+        badgeClasses: 'bg-[#FFBC13] text-[#0C0C0B] border-[#FFBC13]',
+        borderClasses: 'border-[#FFBC13]',
+        rank: 3,
+    },
+    dynamic: {
+        label: 'DYNAMIC LOOT',
+        shortLabel: 'DYN',
+        color: '#00A9E0',
+        badgeClasses: 'bg-[#00A9E0] text-[#0C0C0B] border-[#00A9E0]',
+        borderClasses: 'border-[#00A9E0]',
+        rank: 2,
+    },
+    standard: {
+        label: 'STANDARD',
+        shortLabel: 'STD',
+        color: '#ECE2D0',
+        badgeClasses: 'bg-[#2A2925] text-[#ECE2D0] border-[#3E3D35]',
+        borderClasses: 'border-[#ECE2D0]/70',
+        rank: 1,
+    },
+};
+
+export function getLootTierStyle(tier: string | null | undefined): LootTierStyle {
+    const key = (tier ?? 'standard').trim().toLowerCase();
+    return LOOT_TIER_META[key] ?? LOOT_TIER_META.standard;
+}
+
+export function sourceMethodLabel(method: string): string {
+    switch (method.trim().toLowerCase()) {
+        case 'scavenging':
+            return 'SCAVENGING';
+        case 'harvesting':
+            return 'HARVESTING';
+        case 'trader':
+            return 'TRADER';
+        case 'scrappy':
+            return 'SCRAPPY';
+        case 'research_station':
+            return 'RESEARCH STATION';
+        case 'crafting':
+            return 'CRAFTING';
+        case 'recycling':
+            return 'RECYCLING';
+        case 'quest':
+            return 'QUEST';
+        case 'project':
+            return 'PROJECT';
+        default:
+            return method.replace(/_/g, ' ').toUpperCase();
+    }
+}
+
+export function sourceMethodClasses(method: string): string {
+    switch (method.trim().toLowerCase()) {
+        case 'scavenging':
+            return 'border-[#ECE2D0]/60 bg-[#1F1F1B] text-[#F4EDE0]';
+        case 'harvesting':
+            return 'border-[#26BF57]/70 bg-[#26BF57]/12 text-[#26BF57]';
+        case 'trader':
+            return 'border-[#FFBC13]/70 bg-[#FFBC13]/12 text-[#FFBC13]';
+        case 'scrappy':
+            return 'border-[#F37021]/70 bg-[#F37021]/12 text-[#F37021]';
+        case 'research_station':
+            return 'border-[#00A9E0]/70 bg-[#00A9E0]/12 text-[#00A9E0]';
+        case 'crafting':
+            return 'border-[#26BF57]/50 bg-[#121210] text-[#26BF57]';
+        case 'recycling':
+            return 'border-[#00A9E0]/50 bg-[#121210] text-[#00A9E0]';
+        case 'quest':
+        case 'project':
+            return 'border-[#FFBC13]/50 bg-[#121210] text-[#FFBC13]';
+        default:
+            return 'border-[#3E3D35] bg-[#121210] text-[#ECE2D0]';
+    }
+}
+
+const MAP_DISPLAY_NAMES: Record<string, string> = {
+    'dam-battlegrounds': 'Dam Battlegrounds',
+    'buried-city': 'Buried City',
+    spaceport: 'Spaceport',
+    'the-blue-gate': 'The Blue Gate',
+    'riven-tides': 'Riven Tides',
+    'stella-montis': 'Stella Montis',
+    'pendola-pass': 'Pendola Pass',
+};
+
+export function mapDisplayName(slug: string): string {
+    return (
+        MAP_DISPLAY_NAMES[slug] ??
+        slug
+            .split('-')
+            .map((part) => (part.length > 0 ? part[0].toUpperCase() + part.slice(1) : ''))
+            .join(' ')
+    );
 }
