@@ -47,15 +47,25 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
     const rarityStyle = getRarityStyle(explorer.item.rarity);
 
     const mapRecommendations = useMemo(() => explorer.map_recommendations ?? [], [explorer.map_recommendations]);
+    function normalizeLayer(layer: string | null | undefined): 'primary' | 'secondary' {
+        const val = (layer ?? 'primary').trim().toLowerCase();
+        return val === 'secondary' || val === 'underground' || val === 'lower' ? 'secondary' : 'primary';
+    }
+
     const [selectedMapSlug, setSelectedMapSlug] = useState<string>(mapRecommendations[0]?.map_slug ?? '');
     const [selectedPoiSlug, setSelectedPoiSlug] = useState<string | null>(
         mapRecommendations[0]?.recommended_pois[0]?.slug ?? null,
     );
+    const [activeMapLayer, setActiveMapLayer] = useState<'primary' | 'secondary'>(() =>
+        normalizeLayer(mapRecommendations[0]?.recommended_pois[0]?.layer),
+    );
 
     useEffect(() => {
         const firstMap = mapRecommendations[0];
+        const firstPoi = firstMap?.recommended_pois[0] ?? null;
         setSelectedMapSlug(firstMap?.map_slug ?? '');
-        setSelectedPoiSlug(firstMap?.recommended_pois[0]?.slug ?? null);
+        setSelectedPoiSlug(firstPoi?.slug ?? null);
+        setActiveMapLayer(normalizeLayer(firstPoi?.layer));
     }, [explorer.item.slug, mapRecommendations]);
 
     const activeMapRec = useMemo(
@@ -84,6 +94,25 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
         }));
     }, [activeMapRec]);
 
+    function handleSelectRecommendedPoi(poi: { slug: string; layer: string }) {
+        setSelectedPoiSlug(poi.slug);
+        setActiveMapLayer(normalizeLayer(poi.layer));
+    }
+
+    function handleMapLayerChange(nextLayer: 'primary' | 'secondary') {
+        setActiveMapLayer(nextLayer);
+        if (!activeMapRec) {
+            return;
+        }
+        const currentSelected = activeMapRec.recommended_pois.find((p) => p.slug === selectedPoiSlug);
+        if (!currentSelected || normalizeLayer(currentSelected.layer) !== nextLayer) {
+            const firstOnLayer = activeMapRec.recommended_pois.find((p) => normalizeLayer(p.layer) === nextLayer);
+            if (firstOnLayer) {
+                setSelectedPoiSlug(firstOnLayer.slug);
+            }
+        }
+    }
+
     function handleSelectCallout(callout: MapCallout) {
         const matchMap = mapRecommendations.find((m) => m.map_slug === callout.map_slug);
         if (!matchMap) {
@@ -96,9 +125,13 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
             const matchPoi = matchMap.recommended_pois.find(
                 (p) => p.name.toLowerCase().includes(needle) || needle.includes(p.name.toLowerCase()),
             );
-            setSelectedPoiSlug(matchPoi?.slug ?? matchMap.recommended_pois[0]?.slug ?? null);
+            const target = matchPoi ?? matchMap.recommended_pois[0] ?? null;
+            setSelectedPoiSlug(target?.slug ?? null);
+            setActiveMapLayer(normalizeLayer(target?.layer));
         } else {
-            setSelectedPoiSlug(matchMap.recommended_pois[0]?.slug ?? null);
+            const first = matchMap.recommended_pois[0] ?? null;
+            setSelectedPoiSlug(first?.slug ?? null);
+            setActiveMapLayer(normalizeLayer(first?.layer));
         }
     }
 
@@ -465,7 +498,9 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                                 type="button"
                                                 onClick={() => {
                                                     setSelectedMapSlug(rec.map_slug);
-                                                    setSelectedPoiSlug(rec.recommended_pois[0]?.slug ?? null);
+                                                    const firstPoi = rec.recommended_pois[0] ?? null;
+                                                    setSelectedPoiSlug(firstPoi?.slug ?? null);
+                                                    setActiveMapLayer(normalizeLayer(firstPoi?.layer));
                                                 }}
                                                 className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
                                                     active
@@ -519,8 +554,10 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                             isDynamicLoot={activeMapRec.is_dynamic_loot}
                                             pois={activeMapPins}
                                             selectedPoiSlug={selectedPoiSlug}
-                                            onSelectPoi={(pin) => setSelectedPoiSlug(pin.slug)}
+                                            onSelectPoi={(pin) => handleSelectRecommendedPoi(pin)}
                                             zoneIcons={zoneIcons}
+                                            activeLayer={activeMapLayer}
+                                            onLayerChange={handleMapLayerChange}
                                             compact
                                         />
                                     </div>
@@ -541,7 +578,7 @@ export default function ItemDetail({ explorer, inventoryRows, activeGoals, exclu
                                                         <button
                                                             key={poi.slug}
                                                             type="button"
-                                                            onClick={() => setSelectedPoiSlug(poi.slug)}
+                                                            onClick={() => handleSelectRecommendedPoi(poi)}
                                                             className={`block w-full p-2.5 text-left transition ${
                                                                 selected
                                                                     ? 'bg-[#1F1F1B] ring-1 ring-[#FFBC13] ring-inset'

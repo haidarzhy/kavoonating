@@ -96,6 +96,7 @@ export function InteractiveTacticalMap({
 
     const viewportRef = useRef<HTMLDivElement | null>(null);
     const imgRef = useRef<HTMLImageElement | null>(null);
+    const prevSelectedPoiRef = useRef<string | null>(selectedPoiSlug);
     const dragRef = useRef<{
         pointerId: number;
         startX: number;
@@ -135,20 +136,22 @@ export function InteractiveTacticalMap({
         }
     }, [activeMapUrl]);
 
-    // If selected POI belongs to the other layer, switch layers automatically
+    // Auto-switch layer ONLY when selectedPoiSlug actually changes to a new POI (never override manual layer toggles)
     useEffect(() => {
-        if (!selectedPoiSlug || !hasSecondaryLayer) {
+        if (prevSelectedPoiRef.current === selectedPoiSlug) {
+            return;
+        }
+        prevSelectedPoiRef.current = selectedPoiSlug;
+
+        if (!selectedPoiSlug || !hasSecondaryLayer || controlledLayer !== undefined) {
             return;
         }
         const selected = pois.find((p) => p.slug === selectedPoiSlug);
         if (!selected) {
             return;
         }
-        const targetLayer = normalizeLayer(selected.layer);
-        if (targetLayer !== activeLayer) {
-            setLayer(targetLayer);
-        }
-    }, [selectedPoiSlug, pois, hasSecondaryLayer, activeLayer, setLayer]);
+        setInternalLayer(normalizeLayer(selected.layer));
+    }, [selectedPoiSlug, pois, hasSecondaryLayer, controlledLayer]);
 
     const clampPan = useCallback((nextX: number, nextY: number, targetZoom: number) => {
         if (targetZoom <= 1.01) {

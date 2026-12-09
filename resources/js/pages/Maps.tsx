@@ -201,9 +201,15 @@ export default function Maps({
         if (selectedPoiSlug && filteredPois.some((p) => p.slug === selectedPoiSlug)) {
             return;
         }
-        // Auto-select top matching POI for immediate tactical intel
-        setSelectedPoiSlug(filteredPois[0].slug);
-    }, [filteredPois, selectedPoiSlug]);
+        // Prefer the top POI on the currently active layer; otherwise follow the top filtered POI's layer
+        const firstOnLayer = filteredPois.find((p) => normalizeLayer(p.layer) === activeLayer);
+        if (firstOnLayer) {
+            setSelectedPoiSlug(firstOnLayer.slug);
+        } else {
+            setSelectedPoiSlug(filteredPois[0].slug);
+            setActiveLayer(normalizeLayer(filteredPois[0].layer));
+        }
+    }, [filteredPois, selectedPoiSlug, activeLayer]);
 
     // Reset layer to primary when switching to a map without secondary layer
     useEffect(() => {
@@ -323,6 +329,17 @@ export default function Maps({
     function handleSelectPoi(poi: { slug: string; layer: string }) {
         setSelectedPoiSlug(poi.slug);
         setActiveLayer(normalizeLayer(poi.layer));
+    }
+
+    function handleLayerChange(nextLayer: 'primary' | 'secondary') {
+        setActiveLayer(nextLayer);
+        const currentSelected = filteredPois.find((p) => p.slug === selectedPoiSlug);
+        if (!currentSelected || normalizeLayer(currentSelected.layer) !== nextLayer) {
+            const firstOnLayer = filteredPois.find((p) => normalizeLayer(p.layer) === nextLayer);
+            if (firstOnLayer) {
+                setSelectedPoiSlug(firstOnLayer.slug);
+            }
+        }
     }
 
     const ownerTabs = [
@@ -733,7 +750,7 @@ export default function Maps({
                                 onSelectPoi={(pin) => handleSelectPoi(pin)}
                                 zoneIcons={effectiveZoneIcons}
                                 activeLayer={activeLayer}
-                                onLayerChange={setActiveLayer}
+                                onLayerChange={handleLayerChange}
                             />
                         </div>
 
