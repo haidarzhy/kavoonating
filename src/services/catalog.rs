@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use laravel::db::{self, Transaction};
 use laravel::model::create;
@@ -771,7 +771,43 @@ pub async fn ensure_squad_settings() -> laravel::Result<SquadSettings> {
     .await
 }
 
-pub async fn load_catalog_graph() -> laravel::Result<CatalogGraph> {
+pub async fn load_catalog_graph() -> laravel::Result<Arc<CatalogGraph>> {
+    static CACHED: Mutex<Option<(String, Arc<CatalogGraph>)>> = Mutex::new(None);
+
+    let fingerprint = catalog_fingerprint().await?;
+    if let Some((cached_fingerprint, graph)) = CACHED.lock().unwrap().as_ref()
+        && *cached_fingerprint == fingerprint
+    {
+        return Ok(Arc::clone(graph));
+    }
+
+    let graph = Arc::new(fetch_catalog_graph().await?);
+    *CACHED.lock().unwrap() = Some((fingerprint, Arc::clone(&graph)));
+
+    Ok(graph)
+}
+
+// The catalog only changes through wiki syncs, so one cheap aggregate query tells us whether the cached graph is stale...
+async fn catalog_fingerprint() -> laravel::Result<String> {
+    let row = db::query!(
+        "SELECT concat_ws('|',
+            (SELECT count(*) || ':' || coalesce(max(id), 0) || ':' || coalesce(max(updated_at)::text, '') FROM items),
+            (SELECT count(*) || ':' || coalesce(max(id), 0) || ':' || coalesce(max(updated_at)::text, '') FROM crafting_recipes),
+            (SELECT count(*) || ':' || coalesce(max(id), 0) || ':' || coalesce(max(updated_at)::text, '') FROM salvage_outputs),
+            (SELECT count(*) || ':' || coalesce(max(id), 0) || ':' || coalesce(max(updated_at)::text, '') FROM workshop_upgrades),
+            (SELECT count(*) || ':' || coalesce(max(id), 0) || ':' || coalesce(max(updated_at)::text, '') FROM game_maps),
+            (SELECT count(*) || ':' || coalesce(max(id), 0) || ':' || coalesce(max(updated_at)::text, '') FROM map_pois)
+        ) AS fingerprint"
+    )
+    .select_one()
+    .await?
+    .map(|row| row.try_get::<String>("fingerprint"))
+    .transpose()?;
+
+    Ok(row.unwrap_or_default())
+}
+
+async fn fetch_catalog_graph() -> laravel::Result<CatalogGraph> {
     let items = Item::query()
         .order_by(Item::name.asc())
         .order_by(Item::id.asc())
@@ -958,7 +994,8 @@ impl CatalogGraph {
     }
 
     pub fn find_item_by_query(&self, query: &str) -> Option<&Item> {
-        self.search_items(query, 1).into_iter().next()
+        self.item_by_slug(query.trim())
+            .or_else(|| self.search_items(query, 1).into_iter().next())
     }
 
     pub fn search_items(&self, query: &str, limit: usize) -> Vec<&Item> {

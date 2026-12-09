@@ -156,6 +156,7 @@ export function AppLayout({ title, children }: AppLayoutProps) {
                                 <Link
                                     key={item.href}
                                     href={item.href}
+                                    prefetch={['mount', 'hover']}
                                     className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider transition xl:gap-2 xl:px-3 ${
                                         active
                                             ? 'border-[#ECE2D0] bg-[#ECE2D0] text-[#0C0C0B]'

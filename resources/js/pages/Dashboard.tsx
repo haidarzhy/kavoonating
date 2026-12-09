@@ -10,6 +10,7 @@ import {
     ARC_ARTWORK,
     type BomLeaf,
     alternativeText,
+    type LootPath,
     type LootPlan,
     type SharedPageProps,
     type TopsideAction,
@@ -20,11 +21,14 @@ import {
 
 interface DashboardProps {
     plan: LootPlan;
+    targetPaths?: Record<string, LootPath[]>;
     shoppingList: BomLeaf[];
     ownerFilter: string | null;
     locations: string[];
     rarities: string[];
 }
+
+const TARGET_PAGE_SIZE = 40;
 
 const ACTION_FILTERS: { value: 'all' | TopsideAction; label: string }[] = [
     { value: 'all', label: 'ALL' },
@@ -34,13 +38,21 @@ const ACTION_FILTERS: { value: 'all' | TopsideAction; label: string }[] = [
     { value: 'craft_ingredient', label: 'CRAFT COMP' },
 ];
 
-export default function Dashboard({ plan, shoppingList, ownerFilter, locations, rarities }: DashboardProps) {
+export default function Dashboard({
+    plan,
+    targetPaths,
+    shoppingList,
+    ownerFilter,
+    locations,
+    rarities,
+}: DashboardProps) {
     const { squadSettings, zoneIcons = {} } = usePage<SharedPageProps>().props;
     const [search, setSearch] = useState('');
     const [selectedLocation, setSelectedLocation] = useState<string>('all');
     const [selectedAction, setSelectedAction] = useState<'all' | TopsideAction>('all');
     const [selectedRarity, setSelectedRarity] = useState<string>('all');
     const [expandedSlugs, setExpandedSlugs] = useState<Record<string, boolean>>({});
+    const [visibleTargetCount, setVisibleTargetCount] = useState(TARGET_PAGE_SIZE);
 
     const ownerTabs = [
         { value: null, label: 'ALL SQUAD' },
@@ -411,7 +423,7 @@ export default function Dashboard({ plan, shoppingList, ownerFilter, locations, 
                                                                         </div>
                                                                     </div>
                                                                     <span className="shrink-0 font-mono text-[10px] font-bold text-[#26BF57] tabular-nums">
-                                                                        +{poi.matched_items.length}
+                                                                        +{poi.matched_item_count}
                                                                     </span>
                                                                 </div>
                                                             );
@@ -788,8 +800,9 @@ export default function Dashboard({ plan, shoppingList, ownerFilter, locations, 
                                 </div>
                             ) : (
                                 <div className="divide-y divide-[#2F2E28]">
-                                    {filteredTargets.map((target) => {
+                                    {filteredTargets.slice(0, visibleTargetCount).map((target) => {
                                         const isExpanded = expandedSlugs[target.item.slug] ?? false;
+                                        const paths = targetPaths?.[target.item.slug] ?? [];
                                         const primaryZone = target.item.locations[0]
                                             ? zoneMicroCode(target.item.locations[0])
                                             : null;
@@ -870,7 +883,7 @@ export default function Dashboard({ plan, shoppingList, ownerFilter, locations, 
                                                     </div>
                                                 </div>
 
-                                                {target.paths.length > 0 && (
+                                                {paths.length > 0 && (
                                                     <div className="mt-2.5 min-w-0 border-t border-[#262520] pt-2">
                                                         <button
                                                             type="button"
@@ -886,18 +899,18 @@ export default function Dashboard({ plan, shoppingList, ownerFilter, locations, 
                                                                 {isExpanded ? '[-]' : '[+]'}
                                                             </span>
                                                             <span className="shrink-0">
-                                                                {target.paths.length} PATH
-                                                                {target.paths.length === 1 ? '' : 'S'}
+                                                                {paths.length} PATH
+                                                                {paths.length === 1 ? '' : 'S'}
                                                             </span>
-                                                            {!isExpanded && target.paths[0] && (
+                                                            {!isExpanded && paths[0] && (
                                                                 <span className="hidden min-w-0 truncate font-sans text-xs font-normal normal-case tracking-normal text-[#969184] sm:inline">
-                                                                    — {target.paths[0].summary}
+                                                                    — {paths[0].summary}
                                                                 </span>
                                                             )}
                                                         </button>
                                                         {isExpanded && (
                                                             <div className="mt-2">
-                                                                <LootPathList paths={target.paths} />
+                                                                <LootPathList paths={paths} />
                                                             </div>
                                                         )}
                                                     </div>
@@ -905,6 +918,15 @@ export default function Dashboard({ plan, shoppingList, ownerFilter, locations, 
                                             </div>
                                         );
                                     })}
+                                    {filteredTargets.length > visibleTargetCount && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setVisibleTargetCount((count) => count + TARGET_PAGE_SIZE)}
+                                            className="w-full bg-[#121210] px-4 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[#FFBC13] transition hover:bg-[#181815]"
+                                        >
+                                            SHOW MORE ({filteredTargets.length - visibleTargetCount} LEFT)
+                                        </button>
+                                    )}
                                 </div>
                             )}
                         </section>

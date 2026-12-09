@@ -248,6 +248,7 @@ pub struct RaidPoiHit {
     pub y_pct: f64,
     pub key_or_puzzle: Option<String>,
     pub notes: Option<String>,
+    pub matched_item_count: usize,
     pub matched_items: Vec<PoiMatchedItem>,
 }
 
@@ -2460,6 +2461,7 @@ pub fn compute_raid_map_recommendations(
                     y_pct: poi.y_pct,
                     key_or_puzzle: poi.key_or_puzzle.clone(),
                     notes: poi.notes.clone(),
+                    matched_item_count: matched_items.len(),
                     matched_items,
                 },
             ));

@@ -138,6 +138,7 @@ export interface RaidPoiHit {
     y_pct: number;
     key_or_puzzle: string | null;
     notes: string | null;
+    matched_item_count: number;
     matched_items: PoiMatchedItem[];
 }
 

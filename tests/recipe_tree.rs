@@ -122,12 +122,13 @@ async fn raid_board_recipe_tree_and_workshop_pages_render(app: Application) -> l
     let graph = load_catalog_graph().await?;
     track_item(&graph, "anvil-ii", "high").await?;
 
-    app.get("/")
-        .await
-        .assert_ok()
-        .assert_inertia()
+    let raid_board = app.get("/").await.assert_ok().assert_inertia();
+    raid_board
         .component("Dashboard")
-        .has("shoppingList");
+        .has("shoppingList")
+        .missing("targetPaths")
+        .deferred("default", &["targetPaths"]);
+    raid_board.load_deferred_props().await.has("targetPaths");
 
     app.get("/recipe-tree")
         .await
